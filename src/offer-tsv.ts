@@ -1,5 +1,5 @@
 import { domainToASCII } from 'node:url';
-import { Amenity, City, HousingType } from './types/offer.js';
+import { Amenity, City, HousingType, INITIAL_COMMENT_COUNT, OFFER_LIMITS } from './types/offer.js';
 import type { Offer } from './types/offer.js';
 import { AccountType } from './types/user.js';
 import type { User } from './types/user.js';
@@ -9,7 +9,7 @@ type Range = {
   max: number;
 };
 
-const TSV_FORMAT = {
+export const TSV_FORMAT = {
   columnCount: 20,
   fieldSeparator: '\t',
   listSeparator: '|',
@@ -19,17 +19,12 @@ const LIMITS = {
   title: { min: 10, max: 100 },
   description: { min: 20, max: 1024 },
   imageCount: { min: 6, max: 6 },
-  rating: { min: 1, max: 5 },
-  roomCount: { min: 1, max: 8 },
-  guestCount: { min: 1, max: 10 },
-  price: { min: 100, max: 100_000 },
+  ...OFFER_LIMITS,
   authorName: { min: 1, max: 15 },
   latitude: { min: -90, max: 90 },
   longitude: { min: -180, max: 180 },
 } as const;
 
-const RATING_MULTIPLIER = 10;
-const INITIAL_COMMENT_COUNT = 0;
 const PUBLICATION_DATE_PATTERN = /^(\d{4}-\d{2}-\d{2})(?:T|$)/u;
 const EMAIL_LOCAL_ATOM_PATTERN = /^[\p{L}\p{M}\p{N}!#$%&'*+/=?^_`{|}~-]+$/u;
 const EMAIL_DOMAIN_PATTERN = /^[\p{L}\p{M}\p{N}.-]+$/u;
@@ -43,6 +38,7 @@ const IMAGE_BASE_URL = 'https://example.invalid/';
 const IMAGE_LINK_ERROR_MESSAGE = 'Ожидается корректная ссылка на изображение.';
 const AVATAR_PATTERN = /\.(?:jpg|png)$/iu;
 const DECIMAL_PATTERN = /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/u;
+const EXCESS_RATING_PRECISION_PATTERN = /[.,]\d{2}/u;
 
 const CITIES = Object.values(City);
 const HOUSING_TYPES = Object.values(HousingType);
@@ -83,7 +79,7 @@ function parseInteger(value: string, range: Range, field: string): number {
 function parseRating(value: string): number {
   const rating = parseNumber(value, LIMITS.rating, 'рейтинг');
 
-  if (!Number.isInteger(rating * RATING_MULTIPLIER)) {
+  if (EXCESS_RATING_PRECISION_PATTERN.test(value)) {
     throw new Error('Рейтинг должен содержать не более одной цифры после запятой.');
   }
 
@@ -222,4 +218,15 @@ export function parseOfferRow(row: string): Offer {
       longitude: parseNumber(longitude, LIMITS.longitude, 'долгота'),
     },
   };
+}
+
+export function formatOfferRow(offer: Offer): string {
+  const { author, coordinates } = offer;
+
+  return [
+    offer.title, offer.description, offer.publicationDate.toISOString(), offer.city, offer.previewImage,
+    offer.images.join(TSV_FORMAT.listSeparator), offer.isPremium, offer.isFavorite, offer.rating, offer.housingType,
+    offer.roomCount, offer.guestCount, offer.price, offer.amenities.join(TSV_FORMAT.listSeparator), author.name,
+    author.email, author.avatar ?? '', author.accountType, coordinates.latitude, coordinates.longitude,
+  ].join(TSV_FORMAT.fieldSeparator);
 }

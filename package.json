@@ -15,7 +15,8 @@
     "compile": "tsc -p tsconfig.json",
     "clean": "rimraf dist",
     "ts": "ts-node",
-    "cli": "npm run --silent compile && node ./dist/cli.js"
+    "cli": "npm run --silent compile && node ./dist/cli.js",
+    "mock:server": "json-server --host 127.0.0.1 --port 3000 --read-only ./mocks/mock-server-data.json"
   },
   "devDependencies": {
     "@types/node": "18.16.3",
@@ -23,6 +24,7 @@
     "@typescript-eslint/parser": "5.46.0",
     "eslint": "8.39.0",
     "eslint-config-htmlacademy": "9.1.1",
+    "json-server": "0.17.4",
     "rimraf": "3.0.2",
     "ts-node": "10.9.1",
     "typescript": "4.9.5"
@@ -33,6 +35,7 @@
     "npm": ">=8"
   },
   "dependencies": {
+    "axios": "1.22.0",
     "chalk": "5.6.2"
   }
 }

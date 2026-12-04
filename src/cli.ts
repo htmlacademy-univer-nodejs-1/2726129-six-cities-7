@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import chalk, { chalkStderr } from 'chalk';
 import { getErrorMessage } from './error-message.js';
+import { generateOffers } from './generate-offers.js';
 import { importOffers } from './import-offers.js';
 
 type Command = {
@@ -33,6 +34,11 @@ const COMMANDS = new Map<string, Command>([
     argumentNames: ['<filepath>'],
     description: 'Прочитать предложения из TSV-файла и вывести их в консоль.',
     execute: importOffers,
+  }],
+  ['--generate', {
+    argumentNames: ['<n>', '<filepath>', '<url>'],
+    description: 'Сгенерировать тестовые предложения и сохранить их в TSV-файл.',
+    execute: generateOffers,
   }],
 ]);
 
