@@ -1,0 +1,138 @@
+{
+  "offers": [
+    {
+      "id": 1,
+      "title": "Светлая квартира у канала в Амстердаме",
+      "description": "Из гостиной открывается вид на канал. В квартире есть кухня с большим столом, отдельное рабочее место и стиральная машина. До трамвайной остановки пять минут пешком.",
+      "city": "Amsterdam",
+      "previewImage": "img/apartment-small-03.jpg",
+      "images": [
+        "img/apartment-01.jpg",
+        "img/apartment-02.jpg",
+        "img/apartment-03.jpg",
+        "img/apartment-small-03.jpg",
+        "img/apartment-small-04.jpg",
+        "img/studio-01.jpg"
+      ],
+      "housingType": "apartment",
+      "amenities": ["Laptop friendly workspace", "Washer", "Fridge"],
+      "author": {
+        "name": "Анна",
+        "email": "anna@example.com",
+        "avatar": "img/avatar-angelina.jpg",
+        "accountType": "pro"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Тихая комната в центре Парижа",
+      "description": "Гостевая комната выходит окнами в закрытый двор старого дома. По утрам в соседней пекарне подают свежие круассаны. В стоимость проживания входят завтрак и полотенца.",
+      "city": "Paris",
+      "previewImage": "img/room-small.jpg",
+      "images": [
+        "img/room.jpg",
+        "img/room-small.jpg",
+        "img/studio-01.jpg",
+        "img/studio-photos.jpg",
+        "img/apartment-02.jpg",
+        "img/apartment-03.jpg"
+      ],
+      "housingType": "room",
+      "amenities": ["Breakfast", "Towels", "Air conditioning"],
+      "author": {
+        "name": "Луи",
+        "email": "louis@example.com",
+        "accountType": "regular"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Семейный дом рядом с парком в Кёльне",
+      "description": "У дома есть небольшой сад и оборудованная кухня. Для детей предусмотрены высокий стульчик и место для игр. До парка можно дойти по тихой жилой улице.",
+      "city": "Cologne",
+      "previewImage": "img/apartment-small-04.jpg",
+      "images": [
+        "img/apartment-01.jpg",
+        "img/apartment-02.jpg",
+        "img/apartment-03.jpg",
+        "img/apartment-small-04.jpg",
+        "img/room.jpg",
+        "img/studio-photos.jpg"
+      ],
+      "housingType": "house",
+      "amenities": ["Baby seat", "Washer", "Fridge"],
+      "author": {
+        "name": "Макс",
+        "email": "max@example.com",
+        "avatar": "img/avatar-max.jpg",
+        "accountType": "regular"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Студия у площади в Брюсселе",
+      "description": "Студия находится на верхнем этаже дома рядом с трамвайной линией. У окна стоит письменный стол, а в кухонной зоне есть холодильник, посуда и кофеварка.",
+      "city": "Brussels",
+      "previewImage": "img/studio-01.jpg",
+      "images": [
+        "img/studio-01.jpg",
+        "img/studio-photos.jpg",
+        "img/apartment-02.jpg",
+        "img/apartment-03.jpg",
+        "img/apartment-small-03.jpg",
+        "img/room-small.jpg"
+      ],
+      "housingType": "apartment",
+      "amenities": ["Laptop friendly workspace", "Fridge"],
+      "author": {
+        "name": "Клара",
+        "email": "clara@example.com",
+        "accountType": "pro"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Номер в отеле у гавани Гамбурга",
+      "description": "Из номера видна набережная, по которой можно дойти до музеев и паромного причала. Завтрак сервируют на первом этаже, а в номере есть кондиционер и рабочий стол.",
+      "city": "Hamburg",
+      "previewImage": "img/room-small.jpg",
+      "images": [
+        "img/room.jpg",
+        "img/room-small.jpg",
+        "img/apartment-01.jpg",
+        "img/apartment-02.jpg",
+        "img/apartment-03.jpg",
+        "img/studio-photos.jpg"
+      ],
+      "housingType": "hotel",
+      "amenities": ["Breakfast", "Air conditioning", "Laptop friendly workspace", "Towels"],
+      "author": {
+        "name": "Марта",
+        "email": "marta@example.com",
+        "accountType": "pro"
+      }
+    },
+    {
+      "id": 6,
+      "title": "Квартира у набережной в Дюссельдорфе",
+      "description": "В квартире есть отдельная спальня и кухня с обеденным столом. До набережной Рейна и остановки общественного транспорта можно дойти за несколько минут.",
+      "city": "Dusseldorf",
+      "previewImage": "img/apartment-small-04.jpg",
+      "images": [
+        "img/apartment-01.jpg",
+        "img/apartment-02.jpg",
+        "img/apartment-03.jpg",
+        "img/apartment-small-03.jpg",
+        "img/apartment-small-04.jpg",
+        "img/studio-photos.jpg"
+      ],
+      "housingType": "apartment",
+      "amenities": ["Washer", "Towels", "Fridge"],
+      "author": {
+        "name": "Мия",
+        "email": "mia@example.com",
+        "accountType": "regular"
+      }
+    }
+  ]
+}

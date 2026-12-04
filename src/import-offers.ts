@@ -7,16 +7,27 @@ import type { Offer } from './types/offer.js';
 const JSON_INDENT = 2;
 
 async function* readLines(filePath: string): AsyncGenerator<string, void, undefined> {
-  let remainder = '';
+  const lineParts: string[] = [];
 
   for await (const chunk of createReadStream(filePath, { encoding: 'utf8' })) {
-    const lines = (remainder + chunk).split('\n');
-    remainder = lines.pop() ?? '';
-    yield* lines;
+    let start = 0;
+    let lineBreak = chunk.indexOf('\n');
+
+    while (lineBreak !== -1) {
+      lineParts.push(chunk.slice(start, lineBreak));
+      yield lineParts.join('');
+      lineParts.length = 0;
+      start = lineBreak + 1;
+      lineBreak = chunk.indexOf('\n', start);
+    }
+
+    if (start < chunk.length) {
+      lineParts.push(chunk.slice(start));
+    }
   }
 
-  if (remainder) {
-    yield remainder;
+  if (lineParts.length > 0) {
+    yield lineParts.join('');
   }
 }
 

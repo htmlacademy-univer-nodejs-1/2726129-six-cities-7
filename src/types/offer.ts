@@ -1,5 +1,14 @@
 import type { User } from './user.js';
 
+export const OFFER_LIMITS = {
+  rating: { min: 1, max: 5 },
+  roomCount: { min: 1, max: 8 },
+  guestCount: { min: 1, max: 10 },
+  price: { min: 100, max: 100_000 },
+} as const;
+
+export const INITIAL_COMMENT_COUNT = 0;
+
 export enum City {
   Paris = 'Paris',
   Cologne = 'Cologne',
