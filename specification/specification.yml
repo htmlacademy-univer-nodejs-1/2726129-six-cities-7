@@ -1,0 +1,1113 @@
+openapi: 3.0.3
+info:
+  title: API сервиса «Шесть городов»
+  description: >-
+    Спецификация REST API для сервиса аренды жилья «Шесть городов».
+    Описывает ресурсы для работы с предложениями по аренде, комментариями,
+    избранными предложениями и пользователями.
+  version: 1.0.0
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3000
+    description: Локальный сервер разработки
+
+tags:
+  - name: offers
+    description: Операции с предложениями по аренде
+  - name: comments
+    description: Операции с комментариями к предложениям
+  - name: favorites
+    description: Операции со списком избранных предложений
+  - name: users
+    description: Регистрация, аутентификация и управление профилем пользователя
+
+paths:
+  /offers:
+    get:
+      tags:
+        - offers
+      summary: Получение списка предложений по аренде
+      description: >-
+        Возвращает список предложений, отсортированных по дате публикации (по убыванию).
+        По умолчанию возвращается не более 60 предложений. Доступно авторизованным
+        и анонимным клиентам. Для авторизованных клиентов флаг isFavorite отражает
+        принадлежность предложения к избранным текущего пользователя.
+      operationId: getOffers
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OffersLimit'
+      responses:
+        '200':
+          description: Список предложений по аренде
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OfferSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+    post:
+      tags:
+        - offers
+      summary: Создание нового предложения по аренде
+      description: >-
+        Создаёт новое предложение по аренде. Доступно только авторизованным клиентам.
+      operationId: createOffer
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOfferRequest'
+      responses:
+        '201':
+          description: Предложение успешно создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /offers/premium/{city}:
+    get:
+      tags:
+        - offers
+      summary: Получение списка премиальных предложений для города
+      description: >-
+        Возвращает не более 3 премиальных предложений для указанного города,
+        отсортированных по дате публикации (по убыванию). Доступно авторизованным
+        и анонимным клиентам.
+      operationId: getPremiumOffersByCity
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/City'
+      responses:
+        '200':
+          description: Список премиальных предложений для города
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 3
+                items:
+                  $ref: '#/components/schemas/OfferSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /offers/{offerId}:
+    get:
+      tags:
+        - offers
+      summary: Получение детальной информации о предложении
+      description: >-
+        Возвращает полную информацию о предложении по аренде, включая автора,
+        координаты, удобства и количество комментариев (без списка самих комментариев).
+        Доступно авторизованным и анонимным клиентам.
+      operationId: getOfferById
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      responses:
+        '200':
+          description: Детальная информация о предложении
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags:
+        - offers
+      summary: Редактирование предложения по аренде
+      description: >-
+        Обновляет предложение по аренде. Доступно только авторизованному автору предложения.
+      operationId: updateOffer
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOfferRequest'
+      responses:
+        '200':
+          description: Предложение успешно обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - offers
+      summary: Удаление предложения по аренде
+      description: >-
+        Удаляет предложение по аренде и автоматически удаляет все связанные с ним
+        комментарии. Доступно только авторизованному автору предложения.
+      operationId: deleteOffer
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      responses:
+        '204':
+          description: Предложение успешно удалено
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /offers/{offerId}/comments:
+    get:
+      tags:
+        - comments
+      summary: Получение списка комментариев для предложения
+      description: >-
+        Возвращает не более 50 последних комментариев для указанного предложения,
+        отсортированных по дате публикации (по убыванию). Доступно авторизованным
+        и анонимным клиентам.
+      operationId: getOfferComments
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      responses:
+        '200':
+          description: Список комментариев для предложения
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items:
+                  $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      tags:
+        - comments
+      summary: Добавление комментария к предложению
+      description: >-
+        Добавляет новый комментарий к указанному предложению и пересчитывает
+        рейтинг и количество комментариев предложения. Доступно только
+        авторизованным клиентам.
+      operationId: createComment
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCommentRequest'
+      responses:
+        '201':
+          description: Комментарий успешно добавлен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /favorites:
+    get:
+      tags:
+        - favorites
+      summary: Получение списка избранных предложений
+      description: >-
+        Возвращает все предложения, добавленные в избранное текущим авторизованным
+        пользователем.
+      operationId: getFavoriteOffers
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Список избранных предложений
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OfferSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /favorites/{offerId}:
+    post:
+      tags:
+        - favorites
+      summary: Добавление предложения в избранное
+      description: >-
+        Добавляет указанное предложение в список избранных предложений текущего
+        авторизованного пользователя.
+      operationId: addOfferToFavorites
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      responses:
+        '200':
+          description: Предложение добавлено в избранное
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - favorites
+      summary: Удаление предложения из избранного
+      description: >-
+        Удаляет указанное предложение из списка избранных предложений текущего
+        авторизованного пользователя.
+      operationId: removeOfferFromFavorites
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      responses:
+        '200':
+          description: Предложение удалено из избранного
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/register:
+    post:
+      tags:
+        - users
+      summary: Регистрация нового пользователя
+      description: >-
+        Создаёт нового пользователя. Доступно только анонимным клиентам.
+        Email пользователя должен быть уникальным.
+      operationId: registerUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: Пользователь успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /users/login:
+    post:
+      tags:
+        - users
+      summary: Вход в закрытую часть приложения
+      description: >-
+        Выполняет аутентификацию пользователя по email и паролю и возвращает
+        токен для последующих авторизованных запросов в заголовке Authorization.
+      operationId: loginUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginUserRequest'
+      responses:
+        '200':
+          description: Успешная аутентификация
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    get:
+      tags:
+        - users
+      summary: Проверка состояния пользователя
+      description: >-
+        Проверяет сессионный токен клиента и возвращает информацию об
+        авторизованном пользователе без конфиденциальных данных.
+      operationId: checkUserAuth
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Клиент авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users/logout:
+    post:
+      tags:
+        - users
+      summary: Выход из закрытой части приложения
+      description: >-
+        Завершает пользовательский сеанс по токену авторизации.
+        Доступно только авторизованным клиентам.
+      operationId: logoutUser
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Пользовательский сеанс завершён
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users/avatar:
+    post:
+      tags:
+        - users
+      summary: Загрузка аватара пользователя
+      description: >-
+        Загружает изображение аватара пользователя в формате .jpg или .png.
+        Доступно только авторизованным клиентам.
+      operationId: uploadUserAvatar
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - avatar
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: Изображение аватара в формате .jpg или .png
+      responses:
+        '201':
+          description: Аватар успешно загружен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvatarUploadResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Токен авторизации, передаваемый в заголовке Authorization в формате Bearer <token>
+
+  parameters:
+    OfferId:
+      name: offerId
+      in: path
+      required: true
+      description: Уникальный идентификатор предложения по аренде (MongoDB ObjectId)
+      schema:
+        type: string
+        pattern: '^[0-9a-fA-F]{24}$'
+        example: '660d8a9b7c8e4b1234567890'
+
+    City:
+      name: city
+      in: path
+      required: true
+      description: Название одного из шести городов
+      schema:
+        $ref: '#/components/schemas/City'
+
+    OffersLimit:
+      name: limit
+      in: query
+      required: false
+      description: Максимальное количество возвращаемых предложений (по умолчанию 60)
+      schema:
+        type: integer
+        minimum: 1
+        default: 60
+        example: 60
+
+  responses:
+    BadRequest:
+      description: Ошибка валидации или некорректные параметры запроса
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorResponse'
+
+    Unauthorized:
+      description: Клиент не авторизован или передан некорректный токен
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: Требуется авторизация
+
+    Forbidden:
+      description: Недостаточно прав для выполнения операции
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: Доступ к выполнению операции запрещён
+
+    NotFound:
+      description: Запрашиваемый ресурс не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: Запрашиваемый ресурс не найден
+
+    Conflict:
+      description: Конфликт данных (например, пользователь с таким email уже существует)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: Пользователь с таким email уже существует
+
+  schemas:
+    AccountType:
+      type: string
+      description: Тип пользователя
+      enum:
+        - regular
+        - pro
+      example: pro
+
+    City:
+      type: string
+      description: Город размещения предложения
+      enum:
+        - Paris
+        - Cologne
+        - Brussels
+        - Amsterdam
+        - Hamburg
+        - Dusseldorf
+      example: Amsterdam
+
+    HousingType:
+      type: string
+      description: Тип жилья
+      enum:
+        - apartment
+        - house
+        - room
+        - hotel
+      example: apartment
+
+    Amenity:
+      type: string
+      description: Удобство в жилье
+      enum:
+        - Breakfast
+        - Air conditioning
+        - Laptop friendly workspace
+        - Baby seat
+        - Washer
+        - Towels
+        - Fridge
+      example: Breakfast
+
+    Coordinates:
+      type: object
+      description: Географические координаты предложения по аренде
+      required:
+        - latitude
+        - longitude
+      properties:
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+          description: Широта
+          example: 52.370216
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+          description: Долгота
+          example: 4.895168
+
+    User:
+      type: object
+      description: Публичная информация о пользователе (без конфиденциальных данных)
+      required:
+        - id
+        - name
+        - email
+        - avatar
+        - accountType
+      properties:
+        id:
+          type: string
+          description: Уникальный идентификатор пользователя
+          example: '660d8a9b7c8e4b1234567891'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 15
+          description: Имя пользователя
+          example: Angelina
+        email:
+          type: string
+          format: email
+          description: Электронная почта пользователя
+          example: angelina@example.com
+        avatar:
+          type: string
+          pattern: '\.(?:[jJ][pP][gG]|[pP][nN][gG])$'
+          description: Путь или ссылка на изображение аватара (.jpg или .png); если аватар не загружен, возвращается изображение по умолчанию
+          example: /static/avatars/default-avatar.png
+        accountType:
+          $ref: '#/components/schemas/AccountType'
+
+    CreateUserRequest:
+      type: object
+      description: Данные для регистрации нового пользователя
+      required:
+        - name
+        - email
+        - password
+        - accountType
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 15
+          description: Имя пользователя
+          example: Angelina
+        email:
+          type: string
+          format: email
+          description: Уникальный адрес электронной почты
+          example: angelina@example.com
+        avatar:
+          type: string
+          pattern: '\.(?:[jJ][pP][gG]|[pP][nN][gG])$'
+          description: Необязательная ссылка на изображение аватара в формате .jpg или .png
+          example: /img/avatar-angelina.jpg
+        password:
+          type: string
+          minLength: 6
+          maxLength: 12
+          description: Пароль пользователя (от 6 до 12 символов)
+          example: secret12
+        accountType:
+          $ref: '#/components/schemas/AccountType'
+
+    LoginUserRequest:
+      type: object
+      description: Учётные данные для входа в приложение
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: Электронная почта пользователя
+          example: angelina@example.com
+        password:
+          type: string
+          minLength: 6
+          maxLength: 12
+          description: Пароль пользователя
+          example: secret12
+
+    AuthTokenResponse:
+      type: object
+      description: Ответ с токеном авторизации
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          description: Сессионный токен для заголовка Authorization
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBkOGE5YjdjOGU0YjEyMzQ1Njc4OTEifQ.signature
+
+    AvatarUploadResponse:
+      type: object
+      description: Ответ после загрузки аватара пользователя
+      required:
+        - avatar
+      properties:
+        avatar:
+          type: string
+          pattern: '\.(?:[jJ][pP][gG]|[pP][nN][gG])$'
+          description: Путь к загруженному изображению аватара
+          example: /static/avatars/660d8a9b7c8e4b1234567891.png
+
+    OfferSummary:
+      type: object
+      description: Краткая информация о предложении по аренде для списков
+      required:
+        - id
+        - title
+        - publicationDate
+        - city
+        - previewImage
+        - isPremium
+        - isFavorite
+        - rating
+        - housingType
+        - price
+        - commentCount
+      properties:
+        id:
+          type: string
+          description: Уникальный идентификатор предложения
+          example: '660d8a9b7c8e4b1234567890'
+        title:
+          type: string
+          minLength: 10
+          maxLength: 100
+          description: Наименование предложения
+          example: Beautiful & luxurious apartment at great location
+        publicationDate:
+          type: string
+          format: date-time
+          description: Дата публикации предложения
+          example: '2026-12-01T10:15:30.000Z'
+        city:
+          $ref: '#/components/schemas/City'
+        previewImage:
+          type: string
+          description: Ссылка на изображение-превью предложения
+          example: https://example.com/img/apartment-01.jpg
+        isPremium:
+          type: boolean
+          description: Признак премиальности предложения
+          example: true
+        isFavorite:
+          type: boolean
+          description: Признак принадлежности к списку избранных предложений пользователя
+          example: false
+        rating:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 5
+          description: Средний рейтинг предложения (от 1 до 5 с точностью до 1 знака после запятой; 0 при отсутствии оценок)
+          example: 4.8
+        housingType:
+          $ref: '#/components/schemas/HousingType'
+        price:
+          type: integer
+          minimum: 100
+          maximum: 100000
+          description: Стоимость аренды
+          example: 120
+        commentCount:
+          type: integer
+          minimum: 0
+          description: Количество комментариев (рассчитывается автоматически)
+          example: 3
+
+    OfferDetail:
+      type: object
+      description: Детальная информация о предложении по аренде
+      allOf:
+        - $ref: '#/components/schemas/OfferSummary'
+        - type: object
+          required:
+            - description
+            - images
+            - roomCount
+            - guestCount
+            - amenities
+            - author
+            - coordinates
+          properties:
+            description:
+              type: string
+              minLength: 20
+              maxLength: 1024
+              description: Подробное описание предложения
+              example: A quiet cozy and picturesque that hides behind a river by the unique lightness of Amsterdam.
+            images:
+              type: array
+              minItems: 6
+              maxItems: 6
+              description: Список из 6 ссылок на фотографии жилья
+              items:
+                type: string
+              example:
+                - https://example.com/img/room-01.jpg
+                - https://example.com/img/room-02.jpg
+                - https://example.com/img/room-03.jpg
+                - https://example.com/img/room-04.jpg
+                - https://example.com/img/room-05.jpg
+                - https://example.com/img/room-06.jpg
+            roomCount:
+              type: integer
+              minimum: 1
+              maximum: 8
+              description: Количество комнат
+              example: 3
+            guestCount:
+              type: integer
+              minimum: 1
+              maximum: 10
+              description: Количество гостей
+              example: 4
+            amenities:
+              type: array
+              minItems: 1
+              uniqueItems: true
+              description: Список доступных удобств
+              items:
+                $ref: '#/components/schemas/Amenity'
+              example:
+                - Breakfast
+                - Air conditioning
+                - Washer
+            author:
+              $ref: '#/components/schemas/User'
+            coordinates:
+              $ref: '#/components/schemas/Coordinates'
+
+    CreateOfferRequest:
+      type: object
+      description: Данные для создания нового предложения по аренде
+      required:
+        - title
+        - description
+        - city
+        - previewImage
+        - images
+        - isPremium
+        - housingType
+        - roomCount
+        - guestCount
+        - price
+        - amenities
+        - coordinates
+      properties:
+        title:
+          type: string
+          minLength: 10
+          maxLength: 100
+          description: Наименование предложения
+          example: Beautiful & luxurious apartment at great location
+        description:
+          type: string
+          minLength: 20
+          maxLength: 1024
+          description: Описание предложения
+          example: A quiet cozy and picturesque that hides behind a river by the unique lightness of Amsterdam.
+        publicationDate:
+          type: string
+          format: date-time
+          description: Дата публикации предложения (если не передана, задаётся сервером)
+          example: '2026-12-01T10:15:30.000Z'
+        city:
+          $ref: '#/components/schemas/City'
+        previewImage:
+          type: string
+          description: Ссылка на превью изображения
+          example: https://example.com/img/apartment-01.jpg
+        images:
+          type: array
+          minItems: 6
+          maxItems: 6
+          description: Ровно 6 ссылок на фотографии жилья
+          items:
+            type: string
+          example:
+            - https://example.com/img/room-01.jpg
+            - https://example.com/img/room-02.jpg
+            - https://example.com/img/room-03.jpg
+            - https://example.com/img/room-04.jpg
+            - https://example.com/img/room-05.jpg
+            - https://example.com/img/room-06.jpg
+        isPremium:
+          type: boolean
+          description: Признак премиальности предложения
+          example: true
+        housingType:
+          $ref: '#/components/schemas/HousingType'
+        roomCount:
+          type: integer
+          minimum: 1
+          maximum: 8
+          description: Количество комнат
+          example: 3
+        guestCount:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Количество гостей
+          example: 4
+        price:
+          type: integer
+          minimum: 100
+          maximum: 100000
+          description: Стоимость аренды
+          example: 120
+        amenities:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          description: Список удобств
+          items:
+            $ref: '#/components/schemas/Amenity'
+          example:
+            - Breakfast
+            - Washer
+        coordinates:
+          $ref: '#/components/schemas/Coordinates'
+
+    UpdateOfferRequest:
+      type: object
+      description: Данные для частичного или полного обновления предложения по аренде
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 10
+          maxLength: 100
+          description: Наименование предложения
+          example: Updated cozy studio in Amsterdam center
+        description:
+          type: string
+          minLength: 20
+          maxLength: 1024
+          description: Описание предложения
+          example: Updated detailed description of the apartment near the canal.
+        publicationDate:
+          type: string
+          format: date-time
+          description: Дата публикации предложения
+          example: '2026-12-02T12:00:00.000Z'
+        city:
+          $ref: '#/components/schemas/City'
+        previewImage:
+          type: string
+          description: Ссылка на превью изображения
+          example: https://example.com/img/apartment-02.jpg
+        images:
+          type: array
+          minItems: 6
+          maxItems: 6
+          description: Ровно 6 ссылок на фотографии жилья
+          items:
+            type: string
+        isPremium:
+          type: boolean
+          description: Признак премиальности предложения
+          example: false
+        housingType:
+          $ref: '#/components/schemas/HousingType'
+        roomCount:
+          type: integer
+          minimum: 1
+          maximum: 8
+          description: Количество комнат
+          example: 2
+        guestCount:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Количество гостей
+          example: 3
+        price:
+          type: integer
+          minimum: 100
+          maximum: 100000
+          description: Стоимость аренды
+          example: 150
+        amenities:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          description: Список удобств
+          items:
+            $ref: '#/components/schemas/Amenity'
+        coordinates:
+          $ref: '#/components/schemas/Coordinates'
+
+    Comment:
+      type: object
+      description: Комментарий к предложению по аренде
+      required:
+        - id
+        - text
+        - publicationDate
+        - rating
+        - author
+      properties:
+        id:
+          type: string
+          description: Уникальный идентификатор комментария
+          example: '660d8a9b7c8e4b1234567892'
+        text:
+          type: string
+          minLength: 5
+          maxLength: 1024
+          description: Текст комментария
+          example: A quiet cozy and picturesque place, everything matched the description.
+        publicationDate:
+          type: string
+          format: date-time
+          description: Дата публикации комментария
+          example: '2026-12-03T15:20:00.000Z'
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: Оценка предложения от 1 до 5
+          example: 5
+        author:
+          $ref: '#/components/schemas/User'
+
+    CreateCommentRequest:
+      type: object
+      description: Данные для добавления комментария (дата публикации задаётся сервером)
+      required:
+        - text
+        - rating
+      properties:
+        text:
+          type: string
+          minLength: 5
+          maxLength: 1024
+          description: Текст комментария
+          example: Great apartment near the city center!
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: Оценка предложения от 1 до 5
+          example: 5
+
+    ValidationErrorDetail:
+      type: object
+      description: Детализация ошибки валидации конкретного поля
+      required:
+        - property
+        - messages
+      properties:
+        property:
+          type: string
+          description: Имя поля с ошибкой
+          example: title
+        value:
+          type: string
+          description: Переданное некорректное значение
+          example: Short
+        messages:
+          type: array
+          items:
+            type: string
+          description: Список сообщений об ошибках валидации
+          example:
+            - Минимальная длина поля «title» — 10 символов
+
+    ErrorResponse:
+      type: object
+      description: Стандартный ответ с ошибкой
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Описание ошибки
+          example: Запрашиваемый ресурс не найден
+
+    ValidationErrorResponse:
+      type: object
+      description: Ответ с ошибкой валидации
+      required:
+        - error
+        - details
+      properties:
+        error:
+          type: string
+          description: Общее описание ошибки валидации
+          example: Ошибка валидации данных запроса
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationErrorDetail'
