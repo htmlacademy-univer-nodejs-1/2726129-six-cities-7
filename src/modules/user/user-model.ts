@@ -3,6 +3,9 @@ import type { Types } from 'mongoose';
 import { AccountType } from '../../types/user.js';
 import type { User } from '../../types/user.js';
 
+export const DEFAULT_AVATAR = 'default-avatar.png';
+export const USER_MODEL_NAME = 'User';
+
 export type UserRecord = User & {
   _id: Types.ObjectId;
   createdAt: Date;
@@ -11,12 +14,10 @@ export type UserRecord = User & {
 
 export type StoredUser = UserRecord & { passwordHash: string };
 
-export const USER_MODEL_NAME = 'User';
-
 export const USER_SCHEMA = new Schema<StoredUser>({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true, trim: true, lowercase: true },
-  avatar: String,
+  avatar: { type: String, required: true, default: DEFAULT_AVATAR },
   accountType: { type: String, enum: Object.values(AccountType), required: true },
   passwordHash: { type: String, required: true, select: false },
 }, { collection: 'users', timestamps: true });

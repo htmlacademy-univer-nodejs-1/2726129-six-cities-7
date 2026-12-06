@@ -8,6 +8,7 @@ export const OFFER_LIMITS = {
 } as const;
 
 export const INITIAL_COMMENT_COUNT = 0;
+export const INITIAL_RATING = 0;
 
 export enum City {
   Paris = 'Paris',

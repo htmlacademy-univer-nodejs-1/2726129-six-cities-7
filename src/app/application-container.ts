@@ -3,6 +3,14 @@ import mongoose from 'mongoose';
 import type { Connection, Model } from 'mongoose';
 import type { LoggerOptions } from 'pino';
 import { ImportOffers } from '../import-offers.js';
+import { COMMENT_MODEL_NAME, COMMENT_SCHEMA } from '../modules/comment/comment-model.js';
+import type { StoredComment } from '../modules/comment/comment-model.js';
+import type { CommentService } from '../modules/comment/comment-service.js';
+import { MongoCommentService } from '../modules/comment/mongo-comment-service.js';
+import { FAVORITE_MODEL_NAME, FAVORITE_SCHEMA } from '../modules/favorite/favorite-model.js';
+import type { StoredFavorite } from '../modules/favorite/favorite-model.js';
+import type { FavoriteService } from '../modules/favorite/favorite-service.js';
+import { MongoFavoriteService } from '../modules/favorite/mongo-favorite-service.js';
 import { MongoOfferService } from '../modules/offer/mongo-offer-service.js';
 import { OFFER_MODEL_NAME, OFFER_SCHEMA } from '../modules/offer/offer-model.js';
 import type { StoredOffer } from '../modules/offer/offer-model.js';
@@ -32,13 +40,26 @@ export function createApplicationContainer(isPretty: boolean): Container {
   container.bind<LoggerOptions>(COMPONENT.LoggerOptions).toConstantValue(options);
   container.bind<Logger>(COMPONENT.Logger).to(PinoLogger);
   container.bind<Config>(COMPONENT.Config).to(ConvictConfig);
-  container.bind<Connection>(COMPONENT.MongoConnection).toDynamicValue(() => mongoose.createConnection());
+  container.bind<Connection>(COMPONENT.MongoConnection).toDynamicValue(() => {
+    const connection = mongoose.createConnection();
+    connection.model(USER_MODEL_NAME, USER_SCHEMA);
+    connection.model(OFFER_MODEL_NAME, OFFER_SCHEMA);
+    connection.model(COMMENT_MODEL_NAME, COMMENT_SCHEMA);
+    connection.model(FAVORITE_MODEL_NAME, FAVORITE_SCHEMA);
+    return connection;
+  });
   container.bind<DatabaseClient>(COMPONENT.DatabaseClient).to(MongoDatabaseClient);
   container.bind<Model<StoredUser>>(COMPONENT.UserModel).toDynamicValue(() =>
-    container.get<Connection>(COMPONENT.MongoConnection).model(USER_MODEL_NAME, USER_SCHEMA));
+    container.get<Connection>(COMPONENT.MongoConnection).model<StoredUser>(USER_MODEL_NAME));
   container.bind<Model<StoredOffer>>(COMPONENT.OfferModel).toDynamicValue(() =>
-    container.get<Connection>(COMPONENT.MongoConnection).model(OFFER_MODEL_NAME, OFFER_SCHEMA));
+    container.get<Connection>(COMPONENT.MongoConnection).model<StoredOffer>(OFFER_MODEL_NAME));
+  container.bind<Model<StoredComment>>(COMPONENT.CommentModel).toDynamicValue(() =>
+    container.get<Connection>(COMPONENT.MongoConnection).model<StoredComment>(COMMENT_MODEL_NAME));
+  container.bind<Model<StoredFavorite>>(COMPONENT.FavoriteModel).toDynamicValue(() =>
+    container.get<Connection>(COMPONENT.MongoConnection).model<StoredFavorite>(FAVORITE_MODEL_NAME));
   container.bind<UserService>(COMPONENT.UserService).to(MongoUserService);
+  container.bind<CommentService>(COMPONENT.CommentService).to(MongoCommentService);
+  container.bind<FavoriteService>(COMPONENT.FavoriteService).to(MongoFavoriteService);
   container.bind<OfferService>(COMPONENT.OfferService).to(MongoOfferService);
   container.bind(ImportOffers).toSelf();
   container.bind(Application).toSelf();
