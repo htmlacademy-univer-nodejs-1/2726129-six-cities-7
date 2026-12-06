@@ -12,7 +12,7 @@ npm install
 
 ## Запуск проекта
 
-При первом запуске скопируйте `.env.example` в `config/.env`.
+При первом запуске скопируйте `.env.example` в `config/.env` и подставьте свои значения.
 
 ```bash
 cp .env.example config/.env
@@ -21,11 +21,39 @@ cp .env.example config/.env
 - `PORT=3000` — порт приложения, целое число от 1 до 65535.
 - `DB_HOST=127.0.0.1` — IP-адрес сервера базы данных, IPv4 или IPv6.
 - `SALT=replace-with-a-random-string` — соль для хеширования. Замените значение примера случайной строкой.
+- `DB_URI=mongodb://example-user:replace-db-password@127.0.0.1:27017/six-cities?authSource=admin` — строка подключения CLI. Укажите целевую базу в пути URI.
+- `MONGO_INITDB_ROOT_USERNAME=example-user` — имя администратора локальной MongoDB.
+- `MONGO_INITDB_ROOT_PASSWORD=replace-db-password` — пароль администратора локальной MongoDB.
+- `ME_CONFIG_MONGODB_URL=mongodb://example-user:replace-db-password@db:27017/?authSource=admin` — строка подключения mongo-express. В сети Compose адрес базы — `db`.
+- `ME_CONFIG_BASICAUTH_USERNAME=example-ui-user` — имя пользователя для входа в mongo-express.
+- `ME_CONFIG_BASICAUTH_PASSWORD=replace-ui-password` — пароль для входа в mongo-express.
+- `ME_CONFIG_SITE_COOKIESECRET=replace-with-a-random-cookie-secret` — секрет подписи cookies mongo-express.
+- `ME_CONFIG_SITE_SESSIONSECRET=replace-with-a-random-session-secret` — секрет подписи идентификатора сессии mongo-express.
 - `DOTENV_CONFIG_PATH=config/.env` — необязательная переменная окружения с путём к другому `.env`-файлу.
 
-Первые три параметра обязательны. Значения из окружения процесса имеют приоритет
-над файлом. Git игнорирует `config/.env`, а `.env.example` содержит примеры значений.
-Случайную строку для соли можно получить командой `node -p "require('node:crypto').randomBytes(32).toString('hex')"`.
+`PORT`, `DB_HOST` и `SALT` обязательны при запуске приложения. Для импорта задайте
+`DB_URI` или передайте URI аргументом. Значения из окружения процесса имеют
+приоритет над файлом. Git игнорирует `config/.env`.
+
+Для локального запуска базы подставьте свои учётные данные MongoDB в `DB_URI`
+и `ME_CONFIG_MONGODB_URL`. Спецсимволы в логине и пароле в URI нужно
+закодировать через `encodeURIComponent`. Случайные значения для паролей,
+соли и секретов можно получить командой
+`node -p "require('node:crypto').randomBytes(32).toString('hex')"`.
+
+Запустите Docker с Compose, затем выполните команды из корня проекта.
+
+```bash
+docker compose --env-file config/.env up -d --wait
+docker compose --env-file config/.env ps
+```
+
+MongoDB доступна на `127.0.0.1:27017`. Локальный интерфейс mongo-express доступен
+по адресу `http://127.0.0.1:8081` с учётными данными `ME_CONFIG_BASICAUTH_USERNAME`
+и `ME_CONFIG_BASICAUTH_PASSWORD`. Для остановки используйте
+`docker compose --env-file config/.env stop`. Документы сохраняются в томе
+`six-cities_data`. `MONGO_INITDB_ROOT_USERNAME` и `MONGO_INITDB_ROOT_PASSWORD`
+используются при первичной инициализации пустого тома.
 
 Запустите приложение через `npm start` или `npm run start:dev`, чтобы прочитать
 настройки и вывести сообщение об инициализации с номером порта.
@@ -104,9 +132,21 @@ npm run cli -- --import ./mocks/offers.tsv
 npm run cli -- --generate 100 /tmp/generated-offers.tsv http://127.0.0.1:3000/offers
 ```
 
-Без аргументов CLI показывает справку. Команда `--import` читает файл
-построчно и выводит предложения в консоль. Последняя строка вывода содержит
-количество обработанных предложений.
+Без аргументов CLI показывает справку. Команда `--import <filepath> [<mongodb-uri>]`
+читает TSV построчно, сохраняет пользователей и предложения в MongoDB и выводит
+число предложений, запись которых подтвердила MongoDB. Позиционный URI имеет
+приоритет над `DB_URI`. Для импорта укажите URI с подтверждением записи.
+Параметр `w=0` приводит к ошибке.
+Для URI с учётными данными используйте `DB_URI` в `config/.env`, чтобы они
+не попали в историю команд.
+
+Авторы с одинаковым email используют один документ в `users`. Для нового автора
+из TSV создаётся случайный пароль, в базе хранится его хеш. Предложения
+записываются пакетами в `offers`. Пакет отправляется после накопления 500 предложений
+или 16 МиБ входных строк. Максимальный размер одной строки в UTF-8 составляет
+16 МиБ без учёта перевода строки. Если строка длиннее, CLI указывает её номер.
+При ошибке уже записанные данные остаются в базе. Повторный запуск добавляет новые
+документы предложений.
 
 Команда `--generate` получает заготовки по указанному URL и записывает заданное
 количество предложений в TSV-файл. Укажите путь для нового файла или существующего
@@ -142,7 +182,8 @@ JSON Server загружает заготовки из `mocks/mock-server-data.j
 
 - `src/main.ts` — точка входа приложения. Запуск приложения и обработка ошибок старта.
 - `src/app/` — класс приложения и сборка контейнера зависимостей.
-- `src/shared/` — общие компоненты. Логирование и конфигурация размещаются в отдельных модулях со своими интерфейсами и реализациями.
+- `src/shared/` — общие компоненты. Логирование, конфигурация и подключение к MongoDB размещаются в отдельных модулях со своими интерфейсами и реализациями.
+- `src/modules/user/` и `src/modules/offer/` — схемы Mongoose и сервисы для пользователей и предложений.
 - `src/types/` — типы сущностей проекта. CLI запускается из `src/cli.ts`.
 
 Новые модули REST API размещаются в `src/modules/<имя-модуля>/`. Имена файлов

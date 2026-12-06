@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 
+import 'reflect-metadata';
 import { readFile } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import chalk, { chalkStderr } from 'chalk';
+import { createApplicationContainer } from './app/application-container.js';
 import { getErrorMessage } from './error-message.js';
 import { generateOffers } from './generate-offers.js';
-import { importOffers } from './import-offers.js';
+import { ImportOffers } from './import-offers.js';
+import { loadEnvironment } from './shared/config/load-environment.js';
 
 type Command = {
   argumentNames: readonly string[];
+  requiredArgumentCount?: number;
   description: string;
   execute: (...args: string[]) => Iterable<string> | AsyncIterable<string>;
 };
@@ -31,9 +35,10 @@ const COMMANDS = new Map<string, Command>([
     execute: getVersionLines,
   }],
   ['--import', {
-    argumentNames: ['<filepath>'],
-    description: 'Прочитать предложения из TSV-файла и вывести их в консоль.',
-    execute: importOffers,
+    argumentNames: ['<filepath>', '[<mongodb-uri>]'],
+    requiredArgumentCount: 1,
+    description: 'Импортировать предложения из TSV в MongoDB. По умолчанию используется DB_URI.',
+    execute: getImportLines,
   }],
   ['--generate', {
     argumentNames: ['<n>', '<filepath>', '<url>'],
@@ -61,6 +66,21 @@ async function* getVersionLines(): AsyncGenerator<string, void, undefined> {
   yield chalk.green(manifest.version);
 }
 
+async function* getImportLines(filePath: string, databaseUri?: string): AsyncGenerator<string, void, undefined> {
+  if (databaseUri === undefined) {
+    loadEnvironment();
+    databaseUri = process.env.DB_URI;
+  }
+
+  if (!databaseUri?.trim()) {
+    throw new Error('Укажите адрес MongoDB аргументом команды или в переменной DB_URI.');
+  }
+
+  const container = createApplicationContainer(false);
+  const count = await container.get(ImportOffers).execute(filePath, databaseUri);
+  yield chalk.green(`Импортировано предложений: ${count}`);
+}
+
 async function* runCli([name = HELP_COMMAND, ...args]: string[]): AsyncGenerator<string, void, undefined> {
   const command = COMMANDS.get(name);
 
@@ -68,7 +88,8 @@ async function* runCli([name = HELP_COMMAND, ...args]: string[]): AsyncGenerator
     throw new Error(`Неизвестная команда: ${name}. Справка: ${CLI_USAGE} ${HELP_COMMAND}`);
   }
 
-  if (args.length !== command.argumentNames.length || args.some((argument) => !argument.trim())) {
+  const { argumentNames, requiredArgumentCount = argumentNames.length } = command;
+  if (args.length < requiredArgumentCount || args.length > argumentNames.length || args.some((argument) => !argument.trim())) {
     throw new Error(`Использование: ${[CLI_USAGE, name, ...command.argumentNames].join(' ')}`);
   }
 
