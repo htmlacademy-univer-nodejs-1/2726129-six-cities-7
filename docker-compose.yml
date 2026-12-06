@@ -1,0 +1,40 @@
+name: six-cities
+
+services:
+  db:
+    image: mongo:9.0.8
+    restart: always
+    container_name: six-cities_mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?Set MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?Set MONGO_INITDB_ROOT_PASSWORD}
+    ports:
+      - '127.0.0.1:27017:27017'
+    volumes:
+      - six-cities_data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--host', 'db', '--quiet', '--eval', 'quit(db.adminCommand({ ping: 1 }).ok ? 0 : 1)']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  db_ui:
+    image: mongo-express:1.0.2
+    restart: always
+    container_name: six-cities_mongo_express
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:8081:8081'
+    environment:
+      ME_CONFIG_MONGODB_ENABLE_ADMIN: 'true'
+      ME_CONFIG_MONGODB_URL: ${ME_CONFIG_MONGODB_URL:?Set ME_CONFIG_MONGODB_URL}
+      ME_CONFIG_BASICAUTH: 'true'
+      ME_CONFIG_BASICAUTH_USERNAME: ${ME_CONFIG_BASICAUTH_USERNAME:?Set ME_CONFIG_BASICAUTH_USERNAME}
+      ME_CONFIG_BASICAUTH_PASSWORD: ${ME_CONFIG_BASICAUTH_PASSWORD:?Set ME_CONFIG_BASICAUTH_PASSWORD}
+      ME_CONFIG_SITE_COOKIESECRET: ${ME_CONFIG_SITE_COOKIESECRET:?Set ME_CONFIG_SITE_COOKIESECRET}
+      ME_CONFIG_SITE_SESSIONSECRET: ${ME_CONFIG_SITE_SESSIONSECRET:?Set ME_CONFIG_SITE_SESSIONSECRET}
+
+volumes:
+  six-cities_data:
