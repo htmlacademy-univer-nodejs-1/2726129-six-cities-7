@@ -1,0 +1,8 @@
+import type { CreateCommentDto } from './dto/create-comment.dto.js';
+import type { PopulatedComment } from './comment-model.js';
+
+export interface CommentService {
+  create(commentData: CreateCommentDto): Promise<PopulatedComment>;
+  findByOfferId(offerId: string): Promise<PopulatedComment[]>;
+  deleteByOfferId(offerId: string): Promise<number>;
+}

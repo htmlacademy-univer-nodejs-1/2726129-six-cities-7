@@ -1,6 +1,10 @@
 export const COMPONENT = {
+  CommentModel: Symbol('CommentModel'),
+  CommentService: Symbol('CommentService'),
   Config: Symbol('Config'),
   DatabaseClient: Symbol('DatabaseClient'),
+  FavoriteModel: Symbol('FavoriteModel'),
+  FavoriteService: Symbol('FavoriteService'),
   Logger: Symbol('Logger'),
   LoggerOptions: Symbol('LoggerOptions'),
   MongoConnection: Symbol('MongoConnection'),
