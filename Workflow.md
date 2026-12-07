@@ -21,7 +21,8 @@ cp .env.example config/.env
 - `PORT=3000` — порт приложения, целое число от 1 до 65535.
 - `DB_HOST=127.0.0.1` — IP-адрес сервера базы данных, IPv4 или IPv6.
 - `SALT=replace-with-a-random-string` — соль для хеширования. Замените значение примера случайной строкой.
-- `DB_URI=mongodb://example-user:replace-db-password@127.0.0.1:27017/six-cities?authSource=admin` — строка подключения CLI. Укажите целевую базу в пути URI.
+- `UPLOAD_DIRECTORY=upload` — директория для хранения загружаемых пользовательских файлов (раздаётся по маршруту `/upload`, исключена из Git).
+- `DB_URI=mongodb://example-user:replace-db-password@127.0.0.1:27017/six-cities?authSource=admin` — строка подключения к MongoDB. Укажите целевую базу в пути URI.
 - `MONGO_INITDB_ROOT_USERNAME=example-user` — имя администратора локальной MongoDB.
 - `MONGO_INITDB_ROOT_PASSWORD=replace-db-password` — пароль администратора локальной MongoDB.
 - `ME_CONFIG_MONGODB_URL=mongodb://example-user:replace-db-password@db:27017/?authSource=admin` — строка подключения mongo-express. В сети Compose адрес базы — `db`.
@@ -31,7 +32,7 @@ cp .env.example config/.env
 - `ME_CONFIG_SITE_SESSIONSECRET=replace-with-a-random-session-secret` — секрет подписи идентификатора сессии mongo-express.
 - `DOTENV_CONFIG_PATH=config/.env` — необязательная переменная окружения с путём к другому `.env`-файлу.
 
-`PORT`, `DB_HOST`, `DB_URI` и `SALT` обязательны при запуске приложения. Для импорта задайте
+`PORT`, `DB_HOST`, `DB_URI`, `SALT` и `UPLOAD_DIRECTORY` обязательны при запуске приложения. Для импорта задайте
 `DB_URI` или передайте URI аргументом. Значения из окружения процесса имеют
 приоритет над файлом. Git игнорирует `config/.env`.
 
@@ -186,9 +187,10 @@ JSON Server загружает заготовки из `mocks/mock-server-data.j
 
 - `src/main.ts` — точка входа приложения. Запуск приложения и обработка ошибок старта.
 - `src/app/` — класс приложения и сборка контейнера зависимостей.
-- `src/shared/` — общие компоненты. Логирование, конфигурация, подключение к MongoDB и инфраструктура REST API (контроллеры, middleware валидации, ошибки, фильтр исключений) размещаются в отдельных модулях со своими интерфейсами и реализациями.
+- `src/shared/` — общие компоненты. Логирование, конфигурация, подключение к MongoDB и инфраструктура REST API (контроллеры, middleware валидации и загрузки файлов, ошибки, фильтр исключений) размещаются в отдельных модулях со своими интерфейсами и реализациями.
 - `src/modules/user/`, `src/modules/offer/`, `src/modules/comment/`, `src/modules/favorite/` — DTO, RDO, контроллеры, схемы Mongoose и сервисы для пользователей, предложений, комментариев и избранного.
 - `src/types/` — типы сущностей проекта и общие перечисления. CLI запускается из `src/cli.ts`.
+- `requests.http` — примеры HTTP-запросов для проверки маршрутов REST API и загрузки аватара пользователя.
 
 Новые модули REST API размещаются в `src/modules/<имя-модуля>/`. Имена файлов
 и директорий пишутся строчными буквами с дефисами между словами. Компоненты

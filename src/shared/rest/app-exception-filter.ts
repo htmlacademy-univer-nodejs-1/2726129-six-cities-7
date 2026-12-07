@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { inject, injectable } from 'inversify';
+import multer from 'multer';
 import { COMPONENT } from '../components.js';
 import type { Logger } from '../logger/logger.js';
 import type { ExceptionFilter } from './exception-filter.js';
@@ -10,7 +11,14 @@ import type { ValidationErrorDetail } from './validation-error.js';
 
 const INTERNAL_SERVER_ERROR_MESSAGE = 'Внутренняя ошибка сервера.';
 const INVALID_JSON_ERROR_MESSAGE = 'Некорректный формат JSON в теле запроса.';
+const DEFAULT_UPLOAD_ERROR_MESSAGE = 'Ошибка при загрузке файла.';
 const DEFAULT_HTTP_ERROR_DETAIL = 'HttpError';
+
+const MULTER_ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  LIMIT_FILE_SIZE: 'Превышен допустимый размер загружаемого файла.',
+  LIMIT_UNEXPECTED_FILE: 'Передано неожиданное поле файла.',
+  LIMIT_FILE_COUNT: 'Превышено допустимое количество загружаемых файлов.',
+};
 
 type BodyParserSyntaxError = SyntaxError & {
   status?: number;
@@ -59,6 +67,11 @@ export class AppExceptionFilter implements ExceptionFilter {
       return;
     }
 
+    if (error instanceof multer.MulterError) {
+      this.handleMulterError(error, request, response);
+      return;
+    }
+
     if (isMalformedJsonError(error)) {
       this.handleMalformedJsonError(request, response);
       return;
@@ -94,6 +107,19 @@ export class AppExceptionFilter implements ExceptionFilter {
     }
 
     response.status(error.httpStatusCode).json(createErrorResponse(error.message));
+  }
+
+  private handleMulterError(error: multer.MulterError, request: Request, response: Response): void {
+    const message = MULTER_ERROR_MESSAGES[error.code] ?? DEFAULT_UPLOAD_ERROR_MESSAGE;
+    this.logger.warn(message, {
+      statusCode: StatusCodes.BAD_REQUEST,
+      method: request.method,
+      path: request.originalUrl,
+      code: error.code,
+      field: error.field,
+    });
+
+    response.status(StatusCodes.BAD_REQUEST).json(createErrorResponse(message));
   }
 
   private handleMalformedJsonError(request: Request, response: Response): void {

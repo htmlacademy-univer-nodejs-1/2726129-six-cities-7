@@ -1,9 +1,10 @@
+import type { DocumentExists } from '../../shared/database/document-exists.js';
 import type { City } from '../../types/offer.js';
 import type { CreateOfferDto } from './dto/create-offer.dto.js';
 import type { UpdateOfferDto } from './dto/update-offer.dto.js';
 import type { NewOffer, PopulatedOffer, StoredOffer } from './offer-model.js';
 
-export interface OfferService {
+export interface OfferService extends DocumentExists {
   find(limit?: number, userId?: string): Promise<PopulatedOffer[]>;
   findById(offerId: string, userId?: string): Promise<PopulatedOffer | null>;
   findPremiumByCity(city: City, userId?: string): Promise<PopulatedOffer[]>;
@@ -14,5 +15,4 @@ export interface OfferService {
   deleteById(offerId: string): Promise<StoredOffer | null>;
   addToFavorites(offerId: string, userId: string): Promise<PopulatedOffer | null>;
   removeFromFavorites(offerId: string, userId: string): Promise<PopulatedOffer | null>;
-  exists(offerId: string): Promise<boolean>;
 }

@@ -35,6 +35,12 @@ export const CONFIG_SCHEMA: Schema<Config> = {
     env: 'SALT',
     sensitive: true,
   },
+  uploadDirectory: {
+    doc: 'Директория для хранения загружаемых файлов (UPLOAD_DIRECTORY).',
+    format: createNonEmptyStringValidator('В UPLOAD_DIRECTORY должен быть указан путь к директории загрузки файлов.'),
+    default: null,
+    env: 'UPLOAD_DIRECTORY',
+  },
 };
 
 function createNonEmptyStringValidator(errorMessage: string): (value: unknown) => void {

@@ -426,17 +426,19 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
-  /users/avatar:
+  /users/{userId}/avatar:
     post:
       tags:
         - users
       summary: Загрузка аватара пользователя
       description: >-
-        Загружает изображение аватара пользователя в формате .jpg или .png.
-        Доступно только авторизованным клиентам.
+        Загружает изображение аватара пользователя в формате .jpg или .png
+        и сохраняет его в директории загрузок.
       operationId: uploadUserAvatar
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
       requestBody:
         required: true
         content:
@@ -461,6 +463,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
 components:
   securitySchemes:
@@ -480,6 +484,16 @@ components:
         type: string
         pattern: '^[0-9a-fA-F]{24}$'
         example: '660d8a9b7c8e4b1234567890'
+
+    UserId:
+      name: userId
+      in: path
+      required: true
+      description: Уникальный идентификатор пользователя (MongoDB ObjectId)
+      schema:
+        type: string
+        pattern: '^[0-9a-fA-F]{24}$'
+        example: '660d8a9b7c8e4b1234567891'
 
     City:
       name: city
@@ -717,7 +731,7 @@ components:
           type: string
           pattern: '\.(?:[jJ][pP][gG]|[pP][nN][gG])$'
           description: Путь к загруженному изображению аватара
-          example: /static/avatars/660d8a9b7c8e4b1234567891.png
+          example: /upload/660d8a9b7c8e4b1234567891.png
 
     OfferSummary:
       type: object
