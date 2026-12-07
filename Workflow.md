@@ -60,6 +60,20 @@ MongoDB доступна на `127.0.0.1:27017`. Локальный интерф
 Запустите приложение через `npm start` или `npm run start:dev`, чтобы подключиться
 к MongoDB и запустить HTTP-сервер Express на порту `PORT`.
 
+#### Запуск фронтенда
+
+Для проверки интеграции с готовым фронтендом из директории `frontend/` выполните:
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+По умолчанию фронтенд запускается на `http://localhost:3001` и обращается к REST API
+по адресу `http://localhost:3000` (настраивается в `frontend/.env.local` через `PORT`
+и `REACT_APP_API_URL`).
+
 ### Сценарии
 
 В `package.json` предопределено несколько сценариев.
@@ -193,6 +207,7 @@ JSON Server загружает заготовки из `mocks/mock-server-data.j
 - `src/modules/user/`, `src/modules/offer/`, `src/modules/comment/`, `src/modules/favorite/` — DTO, RDO, контроллеры, схемы Mongoose и сервисы для пользователей, предложений, комментариев и избранного.
 - `src/types/` — типы сущностей проекта и общие перечисления. CLI запускается из `src/cli.ts`.
 - `static/` — встроенные статические файлы сервиса (например, аватар по умолчанию `/static/default-avatar.jpg`).
+- `frontend/` — адаптированное клиентское React-приложение «Шесть городов», подключённое к REST API (исключено из проверки корневого ESLint в `.eslintignore`).
 - `requests.http` — примеры HTTP-запросов для проверки маршрутов REST API, авторизации и загрузки аватара пользователя.
 
 Новые модули REST API размещаются в `src/modules/<имя-модуля>/`. Имена файлов
