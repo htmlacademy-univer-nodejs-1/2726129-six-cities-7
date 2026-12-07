@@ -46,6 +46,9 @@ Content-Type: image/jpeg
 ### Получение загруженного аватара (статика)
 GET {{baseUrl}}/upload/{{avatarFile}} HTTP/1.1
 
+### Получение аватара по умолчанию (статика)
+GET {{baseUrl}}/static/default-avatar.jpg HTTP/1.1
+
 ### Список предложений (анонимный клиент, флаг isFavorite всегда false)
 GET {{baseUrl}}/offers?limit=10 HTTP/1.1
 
