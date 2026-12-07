@@ -1,0 +1,115 @@
+@baseUrl = http://localhost:3000
+@userId = 660d8a9b7c8e4b1234567891
+@offerId = 660d8a9b7c8e4b1234567890
+@avatarFile = example-avatar.png
+
+### Регистрация пользователя
+POST {{baseUrl}}/users/register HTTP/1.1
+Content-Type: application/json
+
+{
+  "name": "Angelina",
+  "email": "angelina@example.com",
+  "password": "secret12",
+  "accountType": "pro"
+}
+
+### Вход в приложение
+POST {{baseUrl}}/users/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "angelina@example.com",
+  "password": "secret12"
+}
+
+### Загрузка аватара пользователя (.jpg или .png)
+POST {{baseUrl}}/users/{{userId}}/avatar HTTP/1.1
+Content-Type: multipart/form-data; boundary=----SixCitiesAvatarBoundary
+
+------SixCitiesAvatarBoundary
+Content-Disposition: form-data; name="avatar"; filename="avatar.jpg"
+Content-Type: image/jpeg
+
+< ./markup/img/avatar-angelina.jpg
+------SixCitiesAvatarBoundary--
+
+### Получение загруженного аватара (статика)
+GET {{baseUrl}}/upload/{{avatarFile}} HTTP/1.1
+
+### Список предложений (по умолчанию до 60)
+GET {{baseUrl}}/offers?limit=10 HTTP/1.1
+
+### Создание предложения по аренде
+POST {{baseUrl}}/offers HTTP/1.1
+Content-Type: application/json
+
+{
+  "title": "Beautiful & luxurious apartment at great location",
+  "description": "A quiet cozy and picturesque that hides behind a river by the unique lightness of Amsterdam.",
+  "city": "Amsterdam",
+  "previewImage": "https://example.com/img/apartment-01.jpg",
+  "images": [
+    "https://example.com/img/room-01.jpg",
+    "https://example.com/img/room-02.jpg",
+    "https://example.com/img/room-03.jpg",
+    "https://example.com/img/room-04.jpg",
+    "https://example.com/img/room-05.jpg",
+    "https://example.com/img/room-06.jpg"
+  ],
+  "isPremium": true,
+  "housingType": "apartment",
+  "roomCount": 3,
+  "guestCount": 4,
+  "price": 120,
+  "amenities": [
+    "Breakfast",
+    "Air conditioning",
+    "Washer"
+  ],
+  "authorId": "{{userId}}",
+  "coordinates": {
+    "latitude": 52.370216,
+    "longitude": 4.895168
+  }
+}
+
+### Премиальные предложения для города
+GET {{baseUrl}}/offers/premium/Amsterdam HTTP/1.1
+
+### Детальная информация о предложении
+GET {{baseUrl}}/offers/{{offerId}} HTTP/1.1
+
+### Редактирование предложения
+PATCH {{baseUrl}}/offers/{{offerId}} HTTP/1.1
+Content-Type: application/json
+
+{
+  "title": "Updated cozy studio in Amsterdam center",
+  "price": 150
+}
+
+### Удаление предложения
+DELETE {{baseUrl}}/offers/{{offerId}} HTTP/1.1
+
+### Список комментариев предложения
+GET {{baseUrl}}/offers/{{offerId}}/comments HTTP/1.1
+
+### Добавление комментария к предложению
+POST {{baseUrl}}/offers/{{offerId}}/comments HTTP/1.1
+Content-Type: application/json
+
+{
+  "text": "Great apartment near the city center!",
+  "rating": 5,
+  "authorId": "{{userId}}"
+}
+
+### Список избранных предложений
+GET {{baseUrl}}/favorites HTTP/1.1
+
+### Добавление предложения в избранное
+POST {{baseUrl}}/favorites/{{offerId}} HTTP/1.1
+
+### Удаление предложения из избранного
+DELETE {{baseUrl}}/favorites/{{offerId}} HTTP/1.1

@@ -1,3 +1,4 @@
+import path from 'node:path';
 import express from 'express';
 import type { Express, NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
@@ -9,6 +10,7 @@ import type { Logger } from '../shared/logger/logger.js';
 import type { Controller } from '../shared/rest/controller.js';
 import type { ExceptionFilter } from '../shared/rest/exception-filter.js';
 import { HttpError } from '../shared/rest/http-error.js';
+import { StaticRoute } from '../shared/rest/static-route.js';
 
 const ApiRoute = {
   Offers: '/offers',
@@ -71,6 +73,10 @@ export class Application {
 
   private initMiddleware(): void {
     this.server.use(express.json());
+    this.server.use(
+      StaticRoute.Upload,
+      express.static(path.resolve(this.config.uploadDirectory)),
+    );
   }
 
   private initControllers(): void {

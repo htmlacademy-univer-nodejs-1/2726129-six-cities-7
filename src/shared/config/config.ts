@@ -3,4 +3,5 @@ export interface Config {
   readonly databaseHost: string;
   readonly databaseUri: string;
   readonly salt: string;
+  readonly uploadDirectory: string;
 }
