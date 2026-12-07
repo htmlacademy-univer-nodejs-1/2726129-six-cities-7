@@ -7,9 +7,13 @@ import { BaseController } from '../../shared/rest/base-controller.js';
 import { HttpError } from '../../shared/rest/http-error.js';
 import { HttpMethod } from '../../shared/rest/http-method.js';
 import {
+  createDocumentNotFoundError,
   DocumentExistsMiddleware,
-  DocumentIdSource,
 } from '../../shared/rest/middleware/document-exists.middleware.js';
+import {
+  getAuthenticatedUserId,
+  PrivateRouteMiddleware,
+} from '../../shared/rest/middleware/private-route.middleware.js';
 import { ValidateDtoMiddleware } from '../../shared/rest/middleware/validate-dto.middleware.js';
 import { ValidateObjectIdMiddleware } from '../../shared/rest/middleware/validate-object-id.middleware.js';
 import { fillDto } from '../../shared/rest/transform-dto.js';
@@ -29,9 +33,9 @@ const OfferRoute = {
 
 const CONTROLLER_NAME = 'OfferController';
 const OFFER_ID_PARAMETER = 'offerId';
-const AUTHOR_ID_FIELD = 'authorId';
 const OFFER_ENTITY_NAME = 'Предложение';
-const USER_ENTITY_NAME = 'Пользователь';
+const EDIT_FORBIDDEN_MESSAGE = 'Редактировать можно только собственные предложения.';
+const DELETE_FORBIDDEN_MESSAGE = 'Удалять можно только собственные предложения.';
 const POSITIVE_INTEGER_PATTERN = /^[1-9]\d*$/u;
 const VALID_CITIES = new Set<string>(Object.values(City));
 const AVAILABLE_CITIES_TEXT = Object.values(City).join(', ');
@@ -70,17 +74,12 @@ export class OfferController extends BaseController {
   ) {
     super(logger);
 
+    const privateRouteMiddleware = new PrivateRouteMiddleware();
     const validateOfferIdMiddleware = new ValidateObjectIdMiddleware(OFFER_ID_PARAMETER);
     const offerExistsMiddleware = new DocumentExistsMiddleware(
       this.offerService,
       OFFER_ENTITY_NAME,
       OFFER_ID_PARAMETER,
-    );
-    const authorExistsMiddleware = new DocumentExistsMiddleware(
-      this.userService,
-      USER_ENTITY_NAME,
-      AUTHOR_ID_FIELD,
-      DocumentIdSource.Body,
     );
 
     this.addRoute({ path: OfferRoute.Root, method: HttpMethod.Get, handler: this.index });
@@ -88,7 +87,7 @@ export class OfferController extends BaseController {
       path: OfferRoute.Root,
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [new ValidateDtoMiddleware(CreateOfferDto), authorExistsMiddleware],
+      middlewares: [privateRouteMiddleware, new ValidateDtoMiddleware(CreateOfferDto)],
     });
     this.addRoute({
       path: OfferRoute.PremiumByCity,
@@ -106,6 +105,7 @@ export class OfferController extends BaseController {
       method: HttpMethod.Patch,
       handler: this.update,
       middlewares: [
+        privateRouteMiddleware,
         validateOfferIdMiddleware,
         new ValidateDtoMiddleware(UpdateOfferDto, true),
         offerExistsMiddleware,
@@ -115,13 +115,13 @@ export class OfferController extends BaseController {
       path: OfferRoute.OfferById,
       method: HttpMethod.Delete,
       handler: this.delete,
-      middlewares: [validateOfferIdMiddleware, offerExistsMiddleware],
+      middlewares: [privateRouteMiddleware, validateOfferIdMiddleware, offerExistsMiddleware],
     });
   }
 
   public async index(request: Request, response: Response): Promise<void> {
     const limit = parseOfferLimit(request.query.limit);
-    const offers = await this.offerService.find(limit);
+    const offers = await this.offerService.find(limit, request.tokenPayload?.id);
     this.sendOk(response, fillDto(OfferSummaryRdo, offers));
   }
 
@@ -129,7 +129,9 @@ export class OfferController extends BaseController {
     request: Request<Record<string, string>, Record<string, unknown>, CreateOfferDto>,
     response: Response,
   ): Promise<void> {
-    const createdOffer = await this.offerService.create(request.body);
+    const authorId = await getAuthenticatedUserId(request, this.userService, CONTROLLER_NAME);
+
+    const createdOffer = await this.offerService.create(request.body, authorId);
     this.sendCreated(response, fillDto(OfferDetailRdo, createdOffer));
   }
 
@@ -143,13 +145,17 @@ export class OfferController extends BaseController {
       );
     }
 
-    const offers = await this.offerService.findPremiumByCity(city as City);
+    const offers = await this.offerService.findPremiumByCity(city as City, request.tokenPayload?.id);
     this.sendOk(response, fillDto(OfferSummaryRdo, offers));
   }
 
   public async show(request: Request, response: Response): Promise<void> {
     const { offerId } = request.params;
-    const offer = await this.offerService.findById(offerId);
+    const offer = await this.offerService.findById(offerId, request.tokenPayload?.id);
+    if (!offer) {
+      throw createDocumentNotFoundError(OFFER_ENTITY_NAME, offerId, CONTROLLER_NAME);
+    }
+
     this.sendOk(response, fillDto(OfferDetailRdo, offer));
   }
 
@@ -158,13 +164,38 @@ export class OfferController extends BaseController {
     response: Response,
   ): Promise<void> {
     const { offerId } = request.params;
-    const updatedOffer = await this.offerService.updateById(offerId, request.body);
+    const userId = await getAuthenticatedUserId(request, this.userService, CONTROLLER_NAME);
+    await this.ensureOfferOwnership(offerId, userId, EDIT_FORBIDDEN_MESSAGE);
+
+    const updatedOffer = await this.offerService.updateById(offerId, request.body, userId);
+    if (!updatedOffer) {
+      throw createDocumentNotFoundError(OFFER_ENTITY_NAME, offerId, CONTROLLER_NAME);
+    }
+
     this.sendOk(response, fillDto(OfferDetailRdo, updatedOffer));
   }
 
   public async delete(request: Request, response: Response): Promise<void> {
     const { offerId } = request.params;
-    await this.offerService.deleteById(offerId);
+    const userId = await getAuthenticatedUserId(request, this.userService, CONTROLLER_NAME);
+    await this.ensureOfferOwnership(offerId, userId, DELETE_FORBIDDEN_MESSAGE);
+
+    const deletedOffer = await this.offerService.deleteById(offerId);
+    if (!deletedOffer) {
+      throw createDocumentNotFoundError(OFFER_ENTITY_NAME, offerId, CONTROLLER_NAME);
+    }
+
     this.sendNoContent(response);
+  }
+
+  private async ensureOfferOwnership(offerId: string, userId: string, forbiddenMessage: string): Promise<void> {
+    const offer = await this.offerService.findById(offerId);
+    if (!offer) {
+      throw createDocumentNotFoundError(OFFER_ENTITY_NAME, offerId, CONTROLLER_NAME);
+    }
+
+    if (offer.author?._id.toString() !== userId) {
+      throw new HttpError(StatusCodes.FORBIDDEN, forbiddenMessage, CONTROLLER_NAME);
+    }
   }
 }

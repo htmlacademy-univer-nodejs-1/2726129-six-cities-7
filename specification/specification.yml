@@ -52,6 +52,8 @@ paths:
                   $ref: '#/components/schemas/OfferSummary'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
     post:
       tags:
@@ -107,6 +109,8 @@ paths:
                   $ref: '#/components/schemas/OfferSummary'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /offers/{offerId}:
     get:
@@ -132,6 +136,8 @@ paths:
                 $ref: '#/components/schemas/OfferDetail'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -219,6 +225,8 @@ paths:
                   $ref: '#/components/schemas/Comment'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -356,6 +364,8 @@ paths:
                 $ref: '#/components/schemas/User'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
@@ -426,19 +436,18 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
-  /users/{userId}/avatar:
+  /users/avatar:
     post:
       tags:
         - users
       summary: Загрузка аватара пользователя
       description: >-
-        Загружает изображение аватара пользователя в формате .jpg или .png
-        и сохраняет его в директории загрузок.
+        Загружает изображение аватара текущего авторизованного пользователя в
+        формате .jpg или .png и сохраняет его в директории загрузок. Идентификатор
+        пользователя определяется по токену авторизации.
       operationId: uploadUserAvatar
       security:
         - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/UserId'
       requestBody:
         required: true
         content:
@@ -463,8 +472,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
 
 components:
   securitySchemes:
@@ -484,16 +491,6 @@ components:
         type: string
         pattern: '^[0-9a-fA-F]{24}$'
         example: '660d8a9b7c8e4b1234567890'
-
-    UserId:
-      name: userId
-      in: path
-      required: true
-      description: Уникальный идентификатор пользователя (MongoDB ObjectId)
-      schema:
-        type: string
-        pattern: '^[0-9a-fA-F]{24}$'
-        example: '660d8a9b7c8e4b1234567891'
 
     City:
       name: city
@@ -718,7 +715,7 @@ components:
       properties:
         token:
           type: string
-          description: Сессионный токен для заголовка Authorization
+          description: JWT для заголовка Authorization (Bearer)
           example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBkOGE5YjdjOGU0YjEyMzQ1Njc4OTEifQ.signature
 
     AvatarUploadResponse:

@@ -35,6 +35,13 @@ export const CONFIG_SCHEMA: Schema<Config> = {
     env: 'SALT',
     sensitive: true,
   },
+  jwtSecret: {
+    doc: 'Секретный ключ для подписи JWT-токенов (JWT_SECRET).',
+    format: createNonEmptyStringValidator('В JWT_SECRET должна быть указана непустая строка.'),
+    default: null,
+    env: 'JWT_SECRET',
+    sensitive: true,
+  },
   uploadDirectory: {
     doc: 'Директория для хранения загружаемых файлов (UPLOAD_DIRECTORY).',
     format: createNonEmptyStringValidator('В UPLOAD_DIRECTORY должен быть указан путь к директории загрузки файлов.'),

@@ -9,7 +9,6 @@ import {
   IsEnum,
   IsInt,
   IsISO8601,
-  IsMongoId,
   IsObject,
   IsString,
   Length,
@@ -85,9 +84,6 @@ export class CreateOfferDto {
   @ArrayUnique({ message: OfferValidationMessage.AmenitiesUnique })
   @IsEnum(Amenity, { each: true, message: OfferValidationMessage.AmenityInvalid })
   public amenities!: Amenity[];
-
-  @IsMongoId({ message: OfferValidationMessage.AuthorIdInvalid })
-  public authorId!: string;
 
   @IsDefined({ message: OfferValidationMessage.CoordinatesRequired })
   @IsObject({ message: OfferValidationMessage.CoordinatesInvalidFormat })

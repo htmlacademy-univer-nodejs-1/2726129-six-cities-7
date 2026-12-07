@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 import type { Connection, Model } from 'mongoose';
 import type { LoggerOptions } from 'pino';
 import { ImportOffers } from '../import-offers.js';
+import type { AuthService } from '../modules/auth/auth-service.js';
+import { JwtAuthService } from '../modules/auth/jwt-auth-service.js';
 import { CommentController } from '../modules/comment/comment-controller.js';
 import { COMMENT_MODEL_NAME, COMMENT_SCHEMA } from '../modules/comment/comment-model.js';
 import type { StoredComment } from '../modules/comment/comment-model.js';
@@ -65,6 +67,7 @@ export function createApplicationContainer(isPretty: boolean): Container {
   container.bind<Model<StoredFavorite>>(COMPONENT.FavoriteModel).toDynamicValue(() =>
     container.get<Connection>(COMPONENT.MongoConnection).model<StoredFavorite>(FAVORITE_MODEL_NAME));
   container.bind<UserService>(COMPONENT.UserService).to(MongoUserService);
+  container.bind<AuthService>(COMPONENT.AuthService).to(JwtAuthService);
   container.bind<CommentService>(COMPONENT.CommentService).to(MongoCommentService);
   container.bind<FavoriteService>(COMPONENT.FavoriteService).to(MongoFavoriteService);
   container.bind<OfferService>(COMPONENT.OfferService).to(MongoOfferService);

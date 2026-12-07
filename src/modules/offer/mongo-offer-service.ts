@@ -128,9 +128,8 @@ export class MongoOfferService implements OfferService {
     guestCount,
     price,
     amenities,
-    authorId,
     coordinates,
-  }: CreateOfferDto): Promise<PopulatedOffer> {
+  }: CreateOfferDto, authorId: string): Promise<PopulatedOffer> {
     const created = await this.model.create({
       title,
       description,

@@ -13,5 +13,4 @@ export const CommentValidationMessage = {
   RatingInvalidFormat: 'Рейтинг комментария должен быть целым числом.',
   RatingMinValue: `Минимальный рейтинг — ${CommentValidationLimit.MinRating}.`,
   RatingMaxValue: `Максимальный рейтинг — ${CommentValidationLimit.MaxRating}.`,
-  AuthorIdInvalid: 'Идентификатор автора должен быть корректным ObjectID.',
 } as const;

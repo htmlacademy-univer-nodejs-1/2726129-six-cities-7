@@ -1,5 +1,5 @@
 @baseUrl = http://localhost:3000
-@userId = 660d8a9b7c8e4b1234567891
+@token = replace-with-jwt-token-from-login
 @offerId = 660d8a9b7c8e4b1234567890
 @avatarFile = example-avatar.png
 
@@ -23,8 +23,17 @@ Content-Type: application/json
   "password": "secret12"
 }
 
-### Загрузка аватара пользователя (.jpg или .png)
-POST {{baseUrl}}/users/{{userId}}/avatar HTTP/1.1
+### Проверка состояния пользователя
+GET {{baseUrl}}/users/login HTTP/1.1
+Authorization: Bearer {{token}}
+
+### Выход из закрытой части приложения (токен перестаёт действовать)
+POST {{baseUrl}}/users/logout HTTP/1.1
+Authorization: Bearer {{token}}
+
+### Загрузка аватара текущего пользователя (.jpg или .png)
+POST {{baseUrl}}/users/avatar HTTP/1.1
+Authorization: Bearer {{token}}
 Content-Type: multipart/form-data; boundary=----SixCitiesAvatarBoundary
 
 ------SixCitiesAvatarBoundary
@@ -37,11 +46,16 @@ Content-Type: image/jpeg
 ### Получение загруженного аватара (статика)
 GET {{baseUrl}}/upload/{{avatarFile}} HTTP/1.1
 
-### Список предложений (по умолчанию до 60)
+### Список предложений (анонимный клиент, флаг isFavorite всегда false)
 GET {{baseUrl}}/offers?limit=10 HTTP/1.1
+
+### Список предложений (авторизованный клиент, персональный флаг isFavorite)
+GET {{baseUrl}}/offers?limit=10 HTTP/1.1
+Authorization: Bearer {{token}}
 
 ### Создание предложения по аренде
 POST {{baseUrl}}/offers HTTP/1.1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -67,7 +81,6 @@ Content-Type: application/json
     "Air conditioning",
     "Washer"
   ],
-  "authorId": "{{userId}}",
   "coordinates": {
     "latitude": 52.370216,
     "longitude": 4.895168
@@ -82,6 +95,7 @@ GET {{baseUrl}}/offers/{{offerId}} HTTP/1.1
 
 ### Редактирование предложения
 PATCH {{baseUrl}}/offers/{{offerId}} HTTP/1.1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -91,25 +105,29 @@ Content-Type: application/json
 
 ### Удаление предложения
 DELETE {{baseUrl}}/offers/{{offerId}} HTTP/1.1
+Authorization: Bearer {{token}}
 
 ### Список комментариев предложения
 GET {{baseUrl}}/offers/{{offerId}}/comments HTTP/1.1
 
 ### Добавление комментария к предложению
 POST {{baseUrl}}/offers/{{offerId}}/comments HTTP/1.1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "text": "Great apartment near the city center!",
-  "rating": 5,
-  "authorId": "{{userId}}"
+  "rating": 5
 }
 
 ### Список избранных предложений
 GET {{baseUrl}}/favorites HTTP/1.1
+Authorization: Bearer {{token}}
 
 ### Добавление предложения в избранное
 POST {{baseUrl}}/favorites/{{offerId}} HTTP/1.1
+Authorization: Bearer {{token}}
 
 ### Удаление предложения из избранного
 DELETE {{baseUrl}}/favorites/{{offerId}} HTTP/1.1
+Authorization: Bearer {{token}}

@@ -10,14 +10,17 @@ import type { Logger } from '../../shared/logger/logger.js';
 import { BaseController } from '../../shared/rest/base-controller.js';
 import { HttpError } from '../../shared/rest/http-error.js';
 import { HttpMethod } from '../../shared/rest/http-method.js';
-import { DocumentExistsMiddleware } from '../../shared/rest/middleware/document-exists.middleware.js';
+import { AnonymousOnlyMiddleware } from '../../shared/rest/middleware/anonymous-only.middleware.js';
+import { getTokenPayload, PrivateRouteMiddleware } from '../../shared/rest/middleware/private-route.middleware.js';
 import { UploadFileMiddleware } from '../../shared/rest/middleware/upload-file.middleware.js';
 import { ValidateDtoMiddleware } from '../../shared/rest/middleware/validate-dto.middleware.js';
-import { ValidateObjectIdMiddleware } from '../../shared/rest/middleware/validate-object-id.middleware.js';
 import { StaticRoute } from '../../shared/rest/static-route.js';
 import { fillDto } from '../../shared/rest/transform-dto.js';
+import { AuthErrorMessage } from '../auth/auth-constant.js';
+import type { AuthService } from '../auth/auth-service.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { LoginUserDto } from './dto/login-user.dto.js';
+import { AuthTokenRdo } from './rdo/auth-token.rdo.js';
 import { UploadUserAvatarRdo } from './rdo/upload-user-avatar.rdo.js';
 import { UserRdo } from './rdo/user.rdo.js';
 import type { UserService } from './user-service.js';
@@ -26,12 +29,10 @@ const UserRoute = {
   Register: '/register',
   Login: '/login',
   Logout: '/logout',
-  Avatar: '/:userId/avatar',
+  Avatar: '/avatar',
 } as const;
 
 const CONTROLLER_NAME = 'UserController';
-const USER_ID_PARAMETER = 'userId';
-const USER_ENTITY_NAME = 'Пользователь';
 const AVATAR_FIELD_NAME = 'avatar';
 const MIN_AVATAR_FILE_SIZE_BYTES = 1;
 const ALLOWED_AVATAR_MIME_TYPES = ['image/jpeg', 'image/png'] as const;
@@ -59,14 +60,17 @@ export class UserController extends BaseController {
     @inject(COMPONENT.Logger) logger: Logger,
     @inject(COMPONENT.Config) private readonly config: Config,
     @inject(COMPONENT.UserService) private readonly userService: UserService,
+    @inject(COMPONENT.AuthService) private readonly authService: AuthService,
   ) {
     super(logger);
+
+    const privateRouteMiddleware = new PrivateRouteMiddleware();
 
     this.addRoute({
       path: UserRoute.Register,
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [new ValidateDtoMiddleware(CreateUserDto)],
+      middlewares: [new AnonymousOnlyMiddleware(), new ValidateDtoMiddleware(CreateUserDto)],
     });
     this.addRoute({
       path: UserRoute.Login,
@@ -74,15 +78,24 @@ export class UserController extends BaseController {
       handler: this.login,
       middlewares: [new ValidateDtoMiddleware(LoginUserDto)],
     });
-    this.addRoute({ path: UserRoute.Login, method: HttpMethod.Get, handler: UserController.checkAuthenticate });
-    this.addRoute({ path: UserRoute.Logout, method: HttpMethod.Post, handler: UserController.logout });
+    this.addRoute({
+      path: UserRoute.Login,
+      method: HttpMethod.Get,
+      handler: this.checkAuthenticate,
+      middlewares: [privateRouteMiddleware],
+    });
+    this.addRoute({
+      path: UserRoute.Logout,
+      method: HttpMethod.Post,
+      handler: this.logout,
+      middlewares: [privateRouteMiddleware],
+    });
     this.addRoute({
       path: UserRoute.Avatar,
       method: HttpMethod.Post,
       handler: this.uploadAvatar,
       middlewares: [
-        new ValidateObjectIdMiddleware(USER_ID_PARAMETER),
-        new DocumentExistsMiddleware(this.userService, USER_ENTITY_NAME, USER_ID_PARAMETER),
+        privateRouteMiddleware,
         new UploadFileMiddleware(
           this.config.uploadDirectory,
           AVATAR_FIELD_NAME,
@@ -116,17 +129,26 @@ export class UserController extends BaseController {
 
   public async login(
     request: Request<Record<string, string>, Record<string, unknown>, LoginUserDto>,
+    response: Response,
   ): Promise<void> {
-    const user = await this.userService.verifyCredentials(request.body);
+    const user = await this.authService.verify(request.body);
+    const token = await this.authService.authenticate(user);
+    this.sendOk(response, fillDto(AuthTokenRdo, { token }));
+  }
+
+  public async checkAuthenticate(request: Request, response: Response): Promise<void> {
+    const { id: userId } = getTokenPayload(request, CONTROLLER_NAME);
+    const user = await this.userService.findById(userId);
     if (!user) {
-      throw new HttpError(StatusCodes.UNAUTHORIZED, 'Неверный email или пароль.', CONTROLLER_NAME);
+      throw new HttpError(StatusCodes.UNAUTHORIZED, AuthErrorMessage.UserNotFound, CONTROLLER_NAME);
     }
 
-    throw new HttpError(
-      StatusCodes.NOT_IMPLEMENTED,
-      'Выдача токена авторизации будет реализована в следующем модуле.',
-      CONTROLLER_NAME,
-    );
+    this.sendOk(response, fillDto(UserRdo, user));
+  }
+
+  public logout(request: Request, response: Response): void {
+    this.authService.revokeToken(getTokenPayload(request, CONTROLLER_NAME));
+    this.sendNoContent(response);
   }
 
   public async uploadAvatar(request: Request, response: Response): Promise<void> {
@@ -147,7 +169,7 @@ export class UserController extends BaseController {
       );
     }
 
-    const { userId } = request.params;
+    const { id: userId } = getTokenPayload(request, CONTROLLER_NAME);
     const avatarPath = `${StaticRoute.Upload}/${request.file.filename}`;
 
     let updatedUser;
@@ -160,29 +182,9 @@ export class UserController extends BaseController {
 
     if (!updatedUser) {
       await removeUploadedFile(request.file.path, this.logger);
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        `Сущность «${USER_ENTITY_NAME}» с идентификатором «${userId}» не найдена.`,
-        CONTROLLER_NAME,
-      );
+      throw new HttpError(StatusCodes.UNAUTHORIZED, AuthErrorMessage.UserNotFound, CONTROLLER_NAME);
     }
 
     this.sendCreated(response, fillDto(UploadUserAvatarRdo, { avatar: avatarPath }));
-  }
-
-  private static checkAuthenticate(): void {
-    throw new HttpError(
-      StatusCodes.NOT_IMPLEMENTED,
-      'Проверка состояния авторизации будет реализована в следующем модуле.',
-      CONTROLLER_NAME,
-    );
-  }
-
-  private static logout(): void {
-    throw new HttpError(
-      StatusCodes.NOT_IMPLEMENTED,
-      'Завершение пользовательского сеанса будет реализовано в следующем модуле.',
-      CONTROLLER_NAME,
-    );
   }
 }

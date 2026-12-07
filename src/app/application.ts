@@ -1,8 +1,10 @@
 import path from 'node:path';
 import express from 'express';
+import asyncHandler from 'express-async-handler';
 import type { Express, NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { inject, injectable } from 'inversify';
+import type { AuthService } from '../modules/auth/auth-service.js';
 import { COMPONENT } from '../shared/components.js';
 import type { Config } from '../shared/config/config.js';
 import type { DatabaseClient } from '../shared/database/database-client.js';
@@ -10,6 +12,7 @@ import type { Logger } from '../shared/logger/logger.js';
 import type { Controller } from '../shared/rest/controller.js';
 import type { ExceptionFilter } from '../shared/rest/exception-filter.js';
 import { HttpError } from '../shared/rest/http-error.js';
+import { ParseTokenMiddleware } from '../shared/rest/middleware/parse-token.middleware.js';
 import { StaticRoute } from '../shared/rest/static-route.js';
 
 const ApiRoute = {
@@ -38,6 +41,7 @@ export class Application {
     @inject(COMPONENT.Config) private readonly config: Config,
     @inject(COMPONENT.DatabaseClient) private readonly databaseClient: DatabaseClient,
     @inject(COMPONENT.ExceptionFilter) private readonly exceptionFilter: ExceptionFilter,
+    @inject(COMPONENT.AuthService) private readonly authService: AuthService,
     @inject(COMPONENT.OfferController) private readonly offerController: Controller,
     @inject(COMPONENT.CommentController) private readonly commentController: Controller,
     @inject(COMPONENT.FavoriteController) private readonly favoriteController: Controller,
@@ -77,6 +81,9 @@ export class Application {
       StaticRoute.Upload,
       express.static(path.resolve(this.config.uploadDirectory)),
     );
+
+    const parseTokenMiddleware = new ParseTokenMiddleware(this.authService);
+    this.server.use(asyncHandler(parseTokenMiddleware.execute.bind(parseTokenMiddleware)));
   }
 
   private initControllers(): void {

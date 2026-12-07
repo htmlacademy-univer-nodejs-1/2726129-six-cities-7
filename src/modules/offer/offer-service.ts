@@ -9,7 +9,7 @@ export interface OfferService extends DocumentExists {
   findById(offerId: string, userId?: string): Promise<PopulatedOffer | null>;
   findPremiumByCity(city: City, userId?: string): Promise<PopulatedOffer[]>;
   findFavorites(userId: string): Promise<PopulatedOffer[]>;
-  create(offerData: CreateOfferDto): Promise<PopulatedOffer>;
+  create(offerData: CreateOfferDto, authorId: string): Promise<PopulatedOffer>;
   createMany(offers: NewOffer[]): Promise<number>;
   updateById(offerId: string, offerData: UpdateOfferDto, userId?: string): Promise<PopulatedOffer | null>;
   deleteById(offerId: string): Promise<StoredOffer | null>;

@@ -47,7 +47,6 @@ export const OfferValidationMessage = {
   AmenitiesMinSize: `Необходимо указать не менее ${OfferValidationLimit.MinAmenitiesCount} удобства.`,
   AmenitiesUnique: 'Список удобств не должен содержать повторяющихся значений.',
   AmenityInvalid: 'Каждое удобство должно входить в допустимый список удобств.',
-  AuthorIdInvalid: 'Идентификатор автора должен быть корректным ObjectID.',
   CoordinatesRequired: 'Координаты предложения обязательны.',
   CoordinatesInvalidFormat: 'Координаты предложения должны быть объектом с полями latitude и longitude.',
   LatitudeInvalidFormat: 'Широта должна быть конечным числом.',

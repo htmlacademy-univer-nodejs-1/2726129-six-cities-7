@@ -31,7 +31,11 @@ export class MongoCommentService implements CommentService {
     @inject(COMPONENT.OfferModel) private readonly offerModel: Model<StoredOffer>,
   ) {}
 
-  public async create(offerId: string, { text, rating, authorId }: CreateCommentDto): Promise<PopulatedComment> {
+  public async create(
+    offerId: string,
+    { text, rating }: CreateCommentDto,
+    authorId: string,
+  ): Promise<PopulatedComment> {
     const offerExists = await this.offerModel.exists({ _id: offerId }).exec();
     if (!offerExists) {
       throw new Error('Предложение по аренде не найдено.');
