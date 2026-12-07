@@ -1,6 +1,7 @@
 import { inject, injectable } from 'inversify';
 import type { Model, Types } from 'mongoose';
 import { COMPONENT } from '../../shared/components.js';
+import { createDocumentNotFoundError } from '../../shared/rest/middleware/document-exists.middleware.js';
 import { INITIAL_COMMENT_COUNT, INITIAL_RATING } from '../../types/offer.js';
 import { SortType } from '../../types/sort-type.js';
 import type { StoredOffer } from '../offer/offer-model.js';
@@ -15,6 +16,8 @@ type OfferCommentStatistics = {
   averageRating: number;
 };
 
+const SERVICE_NAME = 'MongoCommentService';
+const OFFER_ENTITY_NAME = 'Предложение';
 const MAX_COMMENT_COUNT = 50;
 const RATING_PRECISION = 10;
 const COMMENT_COUNT_INCREMENT = 1;
@@ -38,7 +41,7 @@ export class MongoCommentService implements CommentService {
   ): Promise<PopulatedComment> {
     const offerExists = await this.offerModel.exists({ _id: offerId }).exec();
     if (!offerExists) {
-      throw new Error('Предложение по аренде не найдено.');
+      throw createDocumentNotFoundError(OFFER_ENTITY_NAME, offerId, SERVICE_NAME);
     }
 
     const created = await this.commentModel.create({

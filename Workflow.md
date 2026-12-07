@@ -192,6 +192,7 @@ JSON Server загружает заготовки из `mocks/mock-server-data.j
 - `src/modules/auth/` — авторизация по JWT (`jose`): выдача и проверка токена, отзыв токена при выходе.
 - `src/modules/user/`, `src/modules/offer/`, `src/modules/comment/`, `src/modules/favorite/` — DTO, RDO, контроллеры, схемы Mongoose и сервисы для пользователей, предложений, комментариев и избранного.
 - `src/types/` — типы сущностей проекта и общие перечисления. CLI запускается из `src/cli.ts`.
+- `static/` — встроенные статические файлы сервиса (например, аватар по умолчанию `/static/default-avatar.jpg`).
 - `requests.http` — примеры HTTP-запросов для проверки маршрутов REST API, авторизации и загрузки аватара пользователя.
 
 Новые модули REST API размещаются в `src/modules/<имя-модуля>/`. Имена файлов

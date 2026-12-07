@@ -1,4 +1,6 @@
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import cors from 'cors';
 import express from 'express';
 import asyncHandler from 'express-async-handler';
 import type { Express, NextFunction, Request, Response } from 'express';
@@ -23,6 +25,7 @@ const ApiRoute = {
 
 const APPLICATION_NAME = 'Application';
 const SERVER_ERROR_EVENT = 'error';
+const STATIC_FILES_DIRECTORY = fileURLToPath(new URL('../../static', import.meta.url));
 
 function handleNotFoundRoute(request: Request, _response: Response, next: NextFunction): void {
   next(new HttpError(
@@ -76,10 +79,15 @@ export class Application {
   }
 
   private initMiddleware(): void {
+    this.server.use(cors());
     this.server.use(express.json());
     this.server.use(
       StaticRoute.Upload,
       express.static(path.resolve(this.config.uploadDirectory)),
+    );
+    this.server.use(
+      StaticRoute.Static,
+      express.static(STATIC_FILES_DIRECTORY),
     );
 
     const parseTokenMiddleware = new ParseTokenMiddleware(this.authService);

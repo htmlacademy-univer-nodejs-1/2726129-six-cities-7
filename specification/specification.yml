@@ -650,7 +650,7 @@ components:
           type: string
           pattern: '\.(?:[jJ][pP][gG]|[pP][nN][gG])$'
           description: Путь или ссылка на изображение аватара (.jpg или .png); если аватар не загружен, возвращается изображение по умолчанию
-          example: /static/avatars/default-avatar.png
+          example: /static/default-avatar.jpg
         accountType:
           $ref: '#/components/schemas/AccountType'
 

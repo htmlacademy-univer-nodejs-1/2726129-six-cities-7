@@ -1,9 +1,10 @@
 import { Schema } from 'mongoose';
 import type { Types } from 'mongoose';
+import { StaticRoute } from '../../shared/rest/static-route.js';
 import { AccountType } from '../../types/user.js';
 import type { User } from '../../types/user.js';
 
-export const DEFAULT_AVATAR = 'default-avatar.png';
+export const DEFAULT_AVATAR = `${StaticRoute.Static}/default-avatar.jpg`;
 export const USER_MODEL_NAME = 'User';
 
 export type UserRecord = User & {
