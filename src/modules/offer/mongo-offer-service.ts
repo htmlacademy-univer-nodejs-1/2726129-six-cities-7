@@ -36,7 +36,9 @@ const UPDATABLE_OFFER_FIELDS = [
 ] as const;
 
 type UpdatableOfferField = typeof UPDATABLE_OFFER_FIELDS[number];
-type OfferUpdatePayload = { [Key in UpdatableOfferField]?: UpdateOfferDto[Key] };
+type OfferUpdatePayload = {
+  [Key in UpdatableOfferField]?: Key extends 'publicationDate' ? Date : UpdateOfferDto[Key];
+};
 
 function buildOfferUpdatePayload(offerData: UpdateOfferDto): OfferUpdatePayload {
   const payload: OfferUpdatePayload = {};
@@ -44,7 +46,10 @@ function buildOfferUpdatePayload(offerData: UpdateOfferDto): OfferUpdatePayload 
   for (const field of UPDATABLE_OFFER_FIELDS) {
     const value = offerData[field];
     if (value !== undefined) {
-      Object.assign(payload, { [field]: value });
+      const normalizedValue = field === 'publicationDate' && typeof value === 'string'
+        ? new Date(value)
+        : value;
+      Object.assign(payload, { [field]: normalizedValue });
     }
   }
 
@@ -129,7 +134,7 @@ export class MongoOfferService implements OfferService {
     const created = await this.model.create({
       title,
       description,
-      ...(publicationDate ? { publicationDate } : {}),
+      ...(publicationDate ? { publicationDate: new Date(publicationDate) } : {}),
       city,
       previewImage,
       images,

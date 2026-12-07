@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import type { Connection, Model } from 'mongoose';
 import type { LoggerOptions } from 'pino';
 import { ImportOffers } from '../import-offers.js';
+import { CommentController } from '../modules/comment/comment-controller.js';
 import { COMMENT_MODEL_NAME, COMMENT_SCHEMA } from '../modules/comment/comment-model.js';
 import type { StoredComment } from '../modules/comment/comment-model.js';
 import type { CommentService } from '../modules/comment/comment-service.js';
@@ -70,6 +71,7 @@ export function createApplicationContainer(isPretty: boolean): Container {
   container.bind<ExceptionFilter>(COMPONENT.ExceptionFilter).to(AppExceptionFilter);
   container.bind<Controller>(COMPONENT.UserController).to(UserController);
   container.bind<Controller>(COMPONENT.OfferController).to(OfferController);
+  container.bind<Controller>(COMPONENT.CommentController).to(CommentController);
   container.bind<Controller>(COMPONENT.FavoriteController).to(FavoriteController);
   container.bind(ImportOffers).toSelf();
   container.bind(Application).toSelf();

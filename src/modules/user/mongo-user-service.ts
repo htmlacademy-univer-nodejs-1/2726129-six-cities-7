@@ -140,4 +140,8 @@ export class MongoUserService implements UserService {
 
     return extractUserRecord(user);
   }
+
+  public async exists(userId: string): Promise<boolean> {
+    return Boolean(await this.model.exists({ _id: userId }).exec());
+  }
 }

@@ -11,4 +11,5 @@ export interface UserService {
   findOrCreate(author: User): Promise<UserRecord>;
   updateById(userId: string, userData: UpdateUserDto): Promise<UserRecord | null>;
   verifyCredentials(credentials: LoginUserDto): Promise<UserRecord | null>;
+  exists(userId: string): Promise<boolean>;
 }
