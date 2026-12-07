@@ -7,15 +7,18 @@ import { COMMENT_MODEL_NAME, COMMENT_SCHEMA } from '../modules/comment/comment-m
 import type { StoredComment } from '../modules/comment/comment-model.js';
 import type { CommentService } from '../modules/comment/comment-service.js';
 import { MongoCommentService } from '../modules/comment/mongo-comment-service.js';
+import { FavoriteController } from '../modules/favorite/favorite-controller.js';
 import { FAVORITE_MODEL_NAME, FAVORITE_SCHEMA } from '../modules/favorite/favorite-model.js';
 import type { StoredFavorite } from '../modules/favorite/favorite-model.js';
 import type { FavoriteService } from '../modules/favorite/favorite-service.js';
 import { MongoFavoriteService } from '../modules/favorite/mongo-favorite-service.js';
 import { MongoOfferService } from '../modules/offer/mongo-offer-service.js';
+import { OfferController } from '../modules/offer/offer-controller.js';
 import { OFFER_MODEL_NAME, OFFER_SCHEMA } from '../modules/offer/offer-model.js';
 import type { StoredOffer } from '../modules/offer/offer-model.js';
 import type { OfferService } from '../modules/offer/offer-service.js';
 import { MongoUserService } from '../modules/user/mongo-user-service.js';
+import { UserController } from '../modules/user/user-controller.js';
 import { USER_MODEL_NAME, USER_SCHEMA } from '../modules/user/user-model.js';
 import type { StoredUser } from '../modules/user/user-model.js';
 import type { UserService } from '../modules/user/user-service.js';
@@ -26,6 +29,9 @@ import type { DatabaseClient } from '../shared/database/database-client.js';
 import { MongoDatabaseClient } from '../shared/database/mongo-database-client.js';
 import type { Logger } from '../shared/logger/logger.js';
 import { PinoLogger } from '../shared/logger/pino-logger.js';
+import { AppExceptionFilter } from '../shared/rest/app-exception-filter.js';
+import type { Controller } from '../shared/rest/controller.js';
+import type { ExceptionFilter } from '../shared/rest/exception-filter.js';
 import { Application } from './application.js';
 
 const PRETTY_TRANSPORT = {
@@ -61,6 +67,10 @@ export function createApplicationContainer(isPretty: boolean): Container {
   container.bind<CommentService>(COMPONENT.CommentService).to(MongoCommentService);
   container.bind<FavoriteService>(COMPONENT.FavoriteService).to(MongoFavoriteService);
   container.bind<OfferService>(COMPONENT.OfferService).to(MongoOfferService);
+  container.bind<ExceptionFilter>(COMPONENT.ExceptionFilter).to(AppExceptionFilter);
+  container.bind<Controller>(COMPONENT.UserController).to(UserController);
+  container.bind<Controller>(COMPONENT.OfferController).to(OfferController);
+  container.bind<Controller>(COMPONENT.FavoriteController).to(FavoriteController);
   container.bind(ImportOffers).toSelf();
   container.bind(Application).toSelf();
 

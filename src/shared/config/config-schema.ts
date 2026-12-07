@@ -21,26 +21,35 @@ export const CONFIG_SCHEMA: Schema<Config> = {
     env: 'DB_HOST',
     sensitive: true,
   },
+  databaseUri: {
+    doc: 'Строка подключения к MongoDB (DB_URI).',
+    format: createNonEmptyStringValidator('В DB_URI должна быть указана непустая строка подключения к MongoDB.'),
+    default: null,
+    env: 'DB_URI',
+    sensitive: true,
+  },
   salt: {
     doc: 'Соль для хеширования.',
-    format: validateSalt,
+    format: createNonEmptyStringValidator('В SALT должна быть указана непустая строка.'),
     default: null,
     env: 'SALT',
     sensitive: true,
   },
 };
 
+function createNonEmptyStringValidator(errorMessage: string): (value: unknown) => void {
+  return (value: unknown): void => {
+    if (typeof value !== 'string' || value.trim().length === 0) {
+      throw new Error(errorMessage);
+    }
+  };
+}
+
 function validatePort(value: unknown): void {
   const { min, max } = PORT_LIMITS;
 
   if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
     throw new Error(`PORT должен быть целым числом от ${min} до ${max}.`);
-  }
-}
-
-function validateSalt(value: unknown): void {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new Error('В SALT должна быть указана непустая строка.');
   }
 }
 
