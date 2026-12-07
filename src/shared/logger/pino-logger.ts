@@ -16,7 +16,16 @@ export class PinoLogger implements Logger {
     this.logger.info(context ?? {}, message);
   }
 
-  public error(message: string): void {
+  public warn(message: string, context?: Record<string, unknown>): void {
+    this.logger.warn(context ?? {}, message);
+  }
+
+  public error(message: string, error?: unknown): void {
+    if (error !== undefined) {
+      this.logger.error({ err: error }, message);
+      return;
+    }
+
     this.logger.error(message);
   }
 }

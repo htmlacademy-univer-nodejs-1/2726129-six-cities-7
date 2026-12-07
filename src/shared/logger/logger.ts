@@ -1,4 +1,5 @@
 export interface Logger {
   info(message: string, context?: Record<string, unknown>): void;
-  error(message: string): void;
+  warn(message: string, context?: Record<string, unknown>): void;
+  error(message: string, error?: unknown): void;
 }

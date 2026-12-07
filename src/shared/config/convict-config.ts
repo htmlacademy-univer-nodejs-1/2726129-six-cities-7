@@ -8,6 +8,7 @@ import { loadEnvironment } from './load-environment.js';
 export class ConvictConfig implements Config {
   public readonly port: number;
   public readonly databaseHost: string;
+  public readonly databaseUri: string;
   public readonly salt: string;
 
   constructor() {
@@ -16,6 +17,7 @@ export class ConvictConfig implements Config {
 
     this.port = config.get('port');
     this.databaseHost = config.get('databaseHost');
+    this.databaseUri = config.get('databaseUri');
     this.salt = config.get('salt');
   }
 }
