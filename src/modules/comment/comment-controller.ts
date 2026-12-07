@@ -4,10 +4,11 @@ import { COMPONENT } from '../../shared/components.js';
 import type { Logger } from '../../shared/logger/logger.js';
 import { BaseController } from '../../shared/rest/base-controller.js';
 import { HttpMethod } from '../../shared/rest/http-method.js';
+import { DocumentExistsMiddleware } from '../../shared/rest/middleware/document-exists.middleware.js';
 import {
-  DocumentExistsMiddleware,
-  DocumentIdSource,
-} from '../../shared/rest/middleware/document-exists.middleware.js';
+  getAuthenticatedUserId,
+  PrivateRouteMiddleware,
+} from '../../shared/rest/middleware/private-route.middleware.js';
 import { ValidateDtoMiddleware } from '../../shared/rest/middleware/validate-dto.middleware.js';
 import { ValidateObjectIdMiddleware } from '../../shared/rest/middleware/validate-object-id.middleware.js';
 import { fillDto } from '../../shared/rest/transform-dto.js';
@@ -21,10 +22,9 @@ const CommentRoute = {
   OfferComments: '/:offerId/comments',
 } as const;
 
+const CONTROLLER_NAME = 'CommentController';
 const OFFER_ID_PARAMETER = 'offerId';
-const AUTHOR_ID_FIELD = 'authorId';
 const OFFER_ENTITY_NAME = 'Предложение';
-const USER_ENTITY_NAME = 'Пользователь';
 
 @injectable()
 export class CommentController extends BaseController {
@@ -42,12 +42,6 @@ export class CommentController extends BaseController {
       OFFER_ENTITY_NAME,
       OFFER_ID_PARAMETER,
     );
-    const authorExistsMiddleware = new DocumentExistsMiddleware(
-      this.userService,
-      USER_ENTITY_NAME,
-      AUTHOR_ID_FIELD,
-      DocumentIdSource.Body,
-    );
 
     this.addRoute({
       path: CommentRoute.OfferComments,
@@ -60,10 +54,10 @@ export class CommentController extends BaseController {
       method: HttpMethod.Post,
       handler: this.create,
       middlewares: [
+        new PrivateRouteMiddleware(),
         validateOfferIdMiddleware,
         new ValidateDtoMiddleware(CreateCommentDto),
         offerExistsMiddleware,
-        authorExistsMiddleware,
       ],
     });
   }
@@ -79,7 +73,9 @@ export class CommentController extends BaseController {
     response: Response,
   ): Promise<void> {
     const { offerId } = request.params;
-    const createdComment = await this.commentService.create(offerId, request.body);
+    const authorId = await getAuthenticatedUserId(request, this.userService, CONTROLLER_NAME);
+
+    const createdComment = await this.commentService.create(offerId, request.body, authorId);
     this.sendCreated(response, fillDto(CommentRdo, createdComment));
   }
 }

@@ -10,6 +10,7 @@ export class ConvictConfig implements Config {
   public readonly databaseHost: string;
   public readonly databaseUri: string;
   public readonly salt: string;
+  public readonly jwtSecret: string;
   public readonly uploadDirectory: string;
 
   constructor() {
@@ -20,6 +21,7 @@ export class ConvictConfig implements Config {
     this.databaseHost = config.get('databaseHost');
     this.databaseUri = config.get('databaseUri');
     this.salt = config.get('salt');
+    this.jwtSecret = config.get('jwtSecret');
     this.uploadDirectory = config.get('uploadDirectory');
   }
 }

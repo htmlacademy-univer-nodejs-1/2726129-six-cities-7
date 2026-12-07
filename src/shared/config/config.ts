@@ -3,5 +3,6 @@ export interface Config {
   readonly databaseHost: string;
   readonly databaseUri: string;
   readonly salt: string;
+  readonly jwtSecret: string;
   readonly uploadDirectory: string;
 }

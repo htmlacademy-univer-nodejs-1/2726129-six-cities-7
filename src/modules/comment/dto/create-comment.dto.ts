@@ -1,4 +1,4 @@
-import { IsInt, IsMongoId, IsString, Length, Max, Min } from 'class-validator';
+import { IsInt, IsString, Length, Max, Min } from 'class-validator';
 import { CommentValidationLimit, CommentValidationMessage } from './comment-validation.js';
 
 export class CreateCommentDto {
@@ -12,7 +12,4 @@ export class CreateCommentDto {
   @Min(CommentValidationLimit.MinRating, { message: CommentValidationMessage.RatingMinValue })
   @Max(CommentValidationLimit.MaxRating, { message: CommentValidationMessage.RatingMaxValue })
   public rating!: number;
-
-  @IsMongoId({ message: CommentValidationMessage.AuthorIdInvalid })
-  public authorId!: string;
 }
