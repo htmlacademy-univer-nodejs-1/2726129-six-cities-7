@@ -8,9 +8,10 @@ import type { Logger } from '../../shared/logger/logger.js';
 import { BaseController } from '../../shared/rest/base-controller.js';
 import { HttpError } from '../../shared/rest/http-error.js';
 import { HttpMethod } from '../../shared/rest/http-method.js';
+import { ValidateDtoMiddleware } from '../../shared/rest/middleware/validate-dto.middleware.js';
 import { fillDto } from '../../shared/rest/transform-dto.js';
-import type { CreateUserDto } from './dto/create-user.dto.js';
-import type { LoginUserDto } from './dto/login-user.dto.js';
+import { CreateUserDto } from './dto/create-user.dto.js';
+import { LoginUserDto } from './dto/login-user.dto.js';
 import { UserRdo } from './rdo/user.rdo.js';
 import type { UserService } from './user-service.js';
 
@@ -39,8 +40,18 @@ export class UserController extends BaseController {
   ) {
     super(logger);
 
-    this.addRoute({ path: UserRoute.Register, method: HttpMethod.Post, handler: this.create });
-    this.addRoute({ path: UserRoute.Login, method: HttpMethod.Post, handler: this.login });
+    this.addRoute({
+      path: UserRoute.Register,
+      method: HttpMethod.Post,
+      handler: this.create,
+      middlewares: [new ValidateDtoMiddleware(CreateUserDto)],
+    });
+    this.addRoute({
+      path: UserRoute.Login,
+      method: HttpMethod.Post,
+      handler: this.login,
+      middlewares: [new ValidateDtoMiddleware(LoginUserDto)],
+    });
     this.addRoute({ path: UserRoute.Login, method: HttpMethod.Get, handler: UserController.checkAuthenticate });
     this.addRoute({ path: UserRoute.Logout, method: HttpMethod.Post, handler: UserController.logout });
     this.addRoute({ path: UserRoute.Avatar, method: HttpMethod.Post, handler: UserController.uploadAvatar });
@@ -101,7 +112,7 @@ export class UserController extends BaseController {
   private static uploadAvatar(): void {
     throw new HttpError(
       StatusCodes.NOT_IMPLEMENTED,
-      'Загрузка аватара будет реализована в следующем модуле.',
+      'Загрузка аватара будет реализована в следующем задании.',
       CONTROLLER_NAME,
     );
   }

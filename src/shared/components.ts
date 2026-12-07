@@ -1,4 +1,5 @@
 export const COMPONENT = {
+  CommentController: Symbol('CommentController'),
   CommentModel: Symbol('CommentModel'),
   CommentService: Symbol('CommentService'),
   Config: Symbol('Config'),

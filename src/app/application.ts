@@ -37,6 +37,7 @@ export class Application {
     @inject(COMPONENT.DatabaseClient) private readonly databaseClient: DatabaseClient,
     @inject(COMPONENT.ExceptionFilter) private readonly exceptionFilter: ExceptionFilter,
     @inject(COMPONENT.OfferController) private readonly offerController: Controller,
+    @inject(COMPONENT.CommentController) private readonly commentController: Controller,
     @inject(COMPONENT.FavoriteController) private readonly favoriteController: Controller,
     @inject(COMPONENT.UserController) private readonly userController: Controller,
   ) {
@@ -74,6 +75,7 @@ export class Application {
 
   private initControllers(): void {
     this.server.use(ApiRoute.Offers, this.offerController.router);
+    this.server.use(ApiRoute.Offers, this.commentController.router);
     this.server.use(ApiRoute.Favorites, this.favoriteController.router);
     this.server.use(ApiRoute.Users, this.userController.router);
     this.server.use(handleNotFoundRoute);
